@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const wrap = require('../middleware/asyncHandler');
+const c = require('../controllers/rides.controller');
+const bookings = require('../controllers/bookings.controller');
+router.get('/', wrap(c.list));
+router.post('/', auth, wrap(c.create));
+router.patch('/:id/cancel', auth, wrap(c.cancel));
+router.post('/:id/bookings', auth, wrap(bookings.create));
+module.exports = router;
