@@ -5,28 +5,20 @@ const { studentId } = require('../middleware/validate');
 const googleClient = new OAuth2Client();
 
 const authenticate = signup => async (req, res) => {
-  const { credential, phone: rawPhone } = req.body || {};
-  const phone = typeof rawPhone === 'string' ? rawPhone.trim() : '';
-  if (typeof credential !== 'string' || !credential.trim()) {
-    return res.status(400).json({ error: 'Google credential is required' });
+  const { credential, phone } = req.body || {};
+  if (typeof credential !== 'string' || (signup && (typeof phone !== 'string' || !/^0[0-9]{9}$/.test(phone)))) {
+    return res.status(400).json({ error: 'Google credential and 10-digit Thai phone number are required for sign up' });
   }
-  if (signup && !/^0[0-9]{9}$/.test(phone)) {
-    return res.status(400).json({ error: 'A 10-digit Thai phone number is required for sign up' });
-  }
-  let payload;
+  let payload; //Get Student data from Google acc
   try {
     const ticket = await googleClient.verifyIdToken({ idToken: credential, audience: process.env.GOOGLE_CLIENT_ID });
     payload = ticket.getPayload();
   } catch (_err) {
     return res.status(401).json({ error: 'Invalid Google ID token' });
   }
-  if (!payload || typeof payload.sub !== 'string' || !payload.sub || typeof payload.email !== 'string') {
-    return res.status(401).json({ error: 'Google ID token is missing account information' });
-  }
-  const domain = (process.env.SIIT_ALLOWED_DOMAIN || '').trim().toLowerCase();
-  const email = payload.email.toLowerCase();
-  const hostedDomain = typeof payload.hd === 'string' ? payload.hd.toLowerCase() : '';
-  if (!domain || payload.email_verified !== true || hostedDomain !== domain || !email.endsWith(`@${domain}`)) {
+  const domain = (process.env.SIIT_ALLOWED_DOMAIN || '').toLowerCase();
+  const email = (payload.email || '').toLowerCase();
+  if (!domain || !payload.email_verified || payload.hd?.toLowerCase() !== domain || !email.endsWith(`@${domain}`)) {
     return res.status(403).json({ error: 'An authorized SIIT Google account is required' });
   }
   // Identity comes only from the Google-verified email, never the request body.
@@ -44,10 +36,7 @@ const authenticate = signup => async (req, res) => {
   try {
     await connection.beginTransaction();
     const [byGoogle] = await connection.execute('SELECT student_id, phone FROM Student WHERE google_id = ? FOR UPDATE', [payload.sub]);
-    if (byGoogle.length && String(byGoogle[0].student_id) !== student_id) {
-      await connection.rollback();
-      return res.status(409).json({ error: 'Stored student ID does not match your Google email. Contact the administrator to correct your account.' });
-    }
+
     if (byGoogle.length && /^0[0-9]{9}$/.test(byGoogle[0].phone || '')) {
       await connection.rollback();
       return res.status(409).json({ error: 'Already registered. Please use Login.' });
@@ -57,11 +46,13 @@ const authenticate = signup => async (req, res) => {
       await connection.rollback();
       return res.status(409).json({ error: 'Email is linked to another account' });
     }
-    const [byId] = await connection.execute('SELECT google_id FROM Student WHERE student_id = ? FOR UPDATE', [student_id]);
-    if (byId.length && byId[0].google_id !== payload.sub) {
+    const [byPhone] = await connection.execute('SELECT student_id FROM Student WHERE phone = ? AND student_id <> ? FOR UPDATE',[phone, student_id]);
+
+    if (byPhone.length) {
       await connection.rollback();
-      return res.status(409).json({ error: 'Student ID is linked to another Google account' });
+      return res.status(409).json({error: 'This phone number is linked to another account'});
     }
+
     await connection.execute(
       `INSERT INTO Student (student_id, google_id, email, first_name, last_name, picture_url, phone)
        VALUES (?, ?, ?, ?, ?, ?, ?)
