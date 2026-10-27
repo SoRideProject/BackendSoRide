@@ -7,6 +7,25 @@ const memberSection = document.querySelector('#memberSection');
 
 let token = sessionStorage.getItem('sorideToken') || '';
 let pendingAction = null;
+let authMode = 'login';
+let googleReady = false;
+function renderGoogle() {
+  if (googleReady && loginDialog.open) {
+    document.querySelector('#googleButton').replaceChildren();
+    google.accounts.id.renderButton(document.querySelector('#googleButton'), { theme: 'outline', size: 'large', width: 260 });
+  }
+}
+function showAuth(mode) {
+  authMode = mode;
+  document.querySelector('#signupFields').hidden = mode !== 'signup';
+  document.querySelector('#loginTitle').textContent = mode === 'signup' ? 'Sign up / Complete your profile' : 'Login with Google';
+  document.querySelector('#switchAuth').textContent = mode === 'signup' ? 'Already registered? Login' : 'New member or missing phone? Sign up';
+  loginMessage.textContent = '';
+  loginDialog.returnValue = '';
+  if (!loginDialog.open) loginDialog.showModal();
+  requestAnimationFrame(renderGoogle);
+}
+
 
 function showMessage(text, isError = false) {
   message.textContent = text;
@@ -28,7 +47,7 @@ function requireLogin(action) {
   if (token) return action();
   pendingAction = action;
   loginMessage.textContent = 'Sign in before using this function.';
-  loginDialog.showModal();
+  showAuth('login');
   return Promise.resolve();
 }
 
@@ -47,22 +66,15 @@ function rideCard(ride) {
 
   const controls = document.createElement('div');
   controls.className = 'booking-controls';
-  const seatLabel = document.createElement('label');
-  seatLabel.textContent = 'Seats';
-  const seats = document.createElement('input');
-  seats.type = 'number';
-  seats.min = '1';
-  seats.max = String(Math.max(1, ride.available_seats));
-  seats.value = '1';
-  seatLabel.append(seats);
+  const seatLabel = document.createElement('span');
+  seatLabel.textContent = '1 seat for yourself · THB 40';
 
   const bookButton = document.createElement('button');
   bookButton.type = 'button';
   bookButton.textContent = 'Book ride';
   bookButton.disabled = ride.available_seats < 1;
   bookButton.addEventListener('click', () => {
-    const requestedSeats = Number(seats.value);
-    requireLogin(() => bookRide(ride.ride_id, requestedSeats))
+    requireLogin(() => bookRide(ride.ride_id))
       .catch(error => showMessage(error.message, true));
   });
   controls.append(seatLabel, bookButton);
@@ -82,13 +94,10 @@ async function loadRides() {
   list.replaceChildren(...rides.map(rideCard));
 }
 
-async function bookRide(rideId, seats) {
-  if (!Number.isInteger(seats) || seats < 1) {
-    throw new Error('Enter a valid number of seats.');
-  }
+async function bookRide(rideId) {
   await api(`/rides/${rideId}/bookings`, {
     method: 'POST',
-    body: JSON.stringify({ number_of_seats: seats })
+    body: JSON.stringify({ number_of_seats: 1 })
   });
   showMessage('Ride booked successfully.');
   await Promise.all([loadRides(), loadBookings()]);
@@ -145,26 +154,32 @@ async function enterMemberArea() {
     `Signed in as ${profile.first_name} ${profile.last_name} (${profile.student_id})`;
   memberSection.hidden = false;
   loginButton.hidden = true;
+  document.querySelector('#signupButton').hidden = true;
   logoutButton.hidden = false;
   await loadBookings();
 }
 
 async function onGoogleCredential(response) {
-  const studentId = document.querySelector('#studentId').value.trim();
-  if (!/^\d{10}$/.test(studentId)) {
-    loginMessage.textContent = 'Enter your 10-digit student ID first.';
+  const phone = document.querySelector('#phone').value.trim();
+  if (authMode === 'signup' && !/^0[0-9]{9}$/.test(phone)) {
+    loginMessage.textContent = 'Enter your 10-digit Thai phone number.';
     return;
   }
 
   try {
     loginMessage.textContent = 'Signing in...';
-    const data = await api('/auth/google', {
+    const data = await api(authMode === 'signup' ? '/auth/signup' : '/auth/google', {
       method: 'POST',
       body: JSON.stringify({
         credential: response.credential,
-        student_id: studentId
+        phone
       })
     });
+    if (authMode === 'signup') {
+      showAuth('login');
+      loginMessage.textContent = 'Registration complete. Please log in with Google.';
+      return;
+    }
     token = data.token;
     sessionStorage.setItem('sorideToken', token);
     await enterMemberArea();
@@ -190,7 +205,7 @@ async function onGoogleCredential(response) {
 function openLogin() {
   pendingAction = null;
   loginMessage.textContent = '';
-  loginDialog.showModal();
+  showAuth('login');
 }
 
 document.querySelector('#refresh').addEventListener('click', () => {
@@ -209,6 +224,8 @@ document.querySelector('#myBookingsButton').addEventListener('click', () => {
 });
 
 loginButton.addEventListener('click', openLogin);
+document.querySelector('#signupButton').addEventListener('click', () => showAuth('signup'));
+document.querySelector('#switchAuth').addEventListener('click', () => showAuth(authMode === 'signup' ? 'login' : 'signup'));
 
 logoutButton.addEventListener('click', () => {
   sessionStorage.removeItem('sorideToken');
@@ -216,6 +233,7 @@ logoutButton.addEventListener('click', () => {
   pendingAction = null;
   memberSection.hidden = true;
   loginButton.hidden = false;
+  document.querySelector('#signupButton').hidden = false;
   logoutButton.hidden = true;
   showMessage('Signed out. You can continue browsing rides.');
 });
@@ -239,11 +257,10 @@ fetch('/config')
         client_id: googleClientId,
         callback: onGoogleCredential
       });
-      google.accounts.id.renderButton(
-        document.querySelector('#googleButton'),
-        { theme: 'outline', size: 'large', width: 260 }
-      );
+      googleReady = true;
+      requestAnimationFrame(renderGoogle);
     };
+    script.onerror = () => { loginMessage.textContent = 'Google could not load. Please refresh and try again.'; };
     document.head.append(script);
   })
   .catch(error => {

@@ -12,8 +12,9 @@
     <nav aria-label="Main navigation">
       <a href="#ridesSection">Find a ride</a>
       <button id="myBookingsButton" class="link-button" type="button">My bookings</button>
-      <button id="loginButton" type="button">Sign in</button>
-      <button id="logoutButton" type="button">Log out</button>
+      <button id="signupButton" type="button">Sign up</button>
+      <button id="loginButton" type="button">Login</button>
+      <button id="logoutButton" type="button" hidden>Log out</button>
     </nav>
   </header>
 
@@ -57,8 +58,12 @@
     </form>
     <h2 id="loginTitle">Sign in to continue</h2>
     <p>This function is available to SIIT students.</p>
-    <label for="studentId">SIIT student ID</label>
-    <input id="studentId" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
+    <div id="signupFields" hidden>
+    <label for="phone">Phone number</label>
+    <input id="phone" type="tel" maxlength="10" placeholder="0812345678" autocomplete="tel">
+    <p>Your student ID is taken automatically from the 10 digits before @ in your SIIT Google email. Your name and email come from Google.</p>
+    </div>
+    <button id="switchAuth" type="button">Create an account</button>
     <div id="googleButton"></div>
     <p id="loginMessage" role="status" aria-live="polite"></p>
   </dialog>

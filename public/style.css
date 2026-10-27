@@ -70,3 +70,6 @@ dialog input { width: 100%; padding: 10px; margin: 6px 0 18px; }
   .ride-card { flex-direction: column; }
   .booking-controls { align-self: stretch; justify-content: space-between; }
 }
+
+[hidden] { display: none !important; }
+#googleButton { min-height: 44px; margin-top: 16px; }
