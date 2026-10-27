@@ -1,9 +1,56 @@
 const pool = require('../db');
 const { positiveInt, text } = require('../middleware/validate');
-exports.list = async (_req, res) => {
-  const [rows] = await pool.execute("SELECT r.*, v.model, v.plate_number FROM Ride r JOIN Vehicle v ON v.vehicle_id = r.vehicle_id WHERE r.ride_status = 'open' AND r.departure_time > NOW() ORDER BY r.departure_time LIMIT 100");
+
+// Allowed pickup locations.
+const PICKUP_LOCATIONS = [
+  '2B casa',
+  'Kave',
+  'Dcondo',
+  'Modiz',
+  'Rangsit Campus',
+  'BKD Campus'
+];
+
+// Return up to 100 open, future rides with vehicle details.
+// Optionally filter by an allowed pickup location.
+// Show the earliest departures first.
+exports.list = async (req, res) => {
+  const { pick_up_location } = req.query;
+
+  // A filter is optional, but must match an allowed location.
+  if (
+    pick_up_location !== undefined &&
+    !PICKUP_LOCATIONS.includes(pick_up_location)
+  ) {
+    return res.status(400).json({
+      error: 'Choose a valid pickup location',
+      allowed_locations: PICKUP_LOCATIONS
+    });
+  }
+
+  let sql = `
+    SELECT r.*, v.model, v.plate_number
+    FROM Ride r
+    JOIN Vehicle v ON v.vehicle_id = r.vehicle_id
+    WHERE r.ride_status = 'open'
+      AND r.departure_time > NOW()
+      AND r.available_seats > 0
+  `;
+
+  const params = [];
+
+  if (pick_up_location !== undefined) {
+    sql += ' AND r.pick_up_location = ?';
+    params.push(pick_up_location);
+  }
+
+  sql += ' ORDER BY r.departure_time LIMIT 100';
+
+  const [rows] = await pool.execute(sql, params);
   res.json(rows);
 };
+
+
 exports.create = async (req, res) => {
   const { vehicle_id, origin, destination, departure_time, offered_seats, price_per_seat } = req.body;
   const price = Number(price_per_seat);
