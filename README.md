@@ -10,6 +10,10 @@ Node.js + Express + `mysql2/promise` starter for a fresh `siit_carpool` database
 4. In Google Cloud Console, create a **Web application** OAuth client. Add `http://localhost:3000` to **Authorized JavaScript origins**. Put its client ID in `.env`. If you change `PORT`, use the matching origin. Configure OAuth consent and test users as needed.
 5. Run `npm run dev`, then open `http://localhost:3000`.
 
+## Browser flow
+
+The home page and available ride list are public. A visitor can open the site and browse rides without signing in. Google Sign-In opens only when the visitor clicks **Sign in**, **Book ride**, or **My bookings**. If the visitor starts by clicking **Book ride**, the page continues that booking automatically after sign-in succeeds. The backend still protects booking and member endpoints with bearer-token authentication.
+
 The Google button sends an ID token to `POST /auth/google`. The backend verifies it with Google, checks its audience, verified email and hosted domain, then links it to Student. **Google does not provide a SIIT student ID.** This demo asks for a 10-digit ID; that claim is not independently verified. Add an institutional roster or approval step before relying on it for real accounts. Never place a Google client secret or MySQL password in frontend files.
 
 ## API starter

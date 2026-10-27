@@ -1,7 +1,67 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SoRIDE starter</title><link rel="stylesheet" href="/style.css"></head>
-<body><main><h1>SoRIDE</h1><p>SIIT Carpool starter</p>
-<section><h2>Sign in</h2><label>SIIT student ID <input id="studentId" inputmode="numeric" maxlength="10" placeholder="10 digits"></label><div id="googleButton"></div><p id="message" role="status"></p></section>
-<section><h2>Available rides</h2><button id="refresh">Refresh</button><ul id="rides"></ul></section>
-</main><script src="/app.js"></script></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SoRIDE | SIIT Carpool</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home">SoRIDE</a>
+    <nav aria-label="Main navigation">
+      <a href="#ridesSection">Find a ride</a>
+      <button id="myBookingsButton" class="link-button" type="button">My bookings</button>
+      <button id="loginButton" type="button">Sign in</button>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <p class="eyebrow">SIIT student carpool</p>
+      <h1>Share a ride to campus</h1>
+      <p>Browse available rides without signing in. You will be asked to sign in only when you book or open a member function.</p>
+      <a class="primary-link" href="#ridesSection">Browse rides</a>
+    </section>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <section id="ridesSection">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Public</p>
+          <h2>Available rides</h2>
+        </div>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+      <div id="rides" class="ride-list"></div>
+    </section>
+
+    <section id="memberSection" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Member area</p>
+          <h2>My bookings</h2>
+        </div>
+        <button id="refreshBookings" type="button">Refresh</button>
+      </div>
+      <p id="memberName"></p>
+      <div id="bookings" class="ride-list"></div>
+    </section>
+  </main>
+
+  <dialog id="loginDialog" aria-labelledby="loginTitle">
+    <form method="dialog" class="dialog-close-form">
+      <button class="close-button" aria-label="Close sign in" value="cancel">×</button>
+    </form>
+    <h2 id="loginTitle">Sign in to continue</h2>
+    <p>This function is available to SIIT students.</p>
+    <label for="studentId">SIIT student ID</label>
+    <input id="studentId" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off">
+    <div id="googleButton"></div>
+    <p id="loginMessage" role="status" aria-live="polite"></p>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
