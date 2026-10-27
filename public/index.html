@@ -11,6 +11,7 @@
     <a class="brand" href="#home">SoRIDE</a>
     <nav aria-label="Main navigation">
       <a href="#ridesSection">Find a ride</a>
+      <button id="myProfileButton" class="link-button" type="button" hidden>My profile</button>
       <button id="myBookingsButton" class="link-button" type="button">My bookings</button>
       <button id="signupButton" type="button">Sign up</button>
       <button id="loginButton" type="button">Login</button>
@@ -37,6 +38,32 @@
         <button id="refresh" type="button">Refresh</button>
       </div>
       <div id="rides" class="ride-list"></div>
+    </section>
+
+    <section id="profileSection" hidden aria-labelledby="profileTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Profile</p>
+          <h2 id="profileTitle">My profile</h2>
+        </div>
+      </div>
+      <div class="profile-details">
+        <img id="profilePicture" class="profile-picture" alt="Profile picture" hidden>
+        <dl>
+          <div><dt>Student ID</dt><dd id="profileStudentId"></dd></div>
+          <div><dt>Name</dt><dd id="profileName"></dd></div>
+          <div><dt>Email</dt><dd id="profileEmail"></dd></div>
+          <div><dt>Phone number</dt><dd id="profilePhone"></dd></div>
+        </dl>
+      </div>
+      <form id="updatePhoneForm" class="profile-form">
+        <label for="profilePhoneInput">Update phone number</label>
+        <div class="profile-form-controls">
+          <input id="profilePhoneInput" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="0[0-9]{9}" placeholder="0812345678" required>
+          <button id="updatePhoneButton" type="submit">Save phone number</button>
+        </div>
+        <p id="profileMessage" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
     <section id="memberSection" hidden>

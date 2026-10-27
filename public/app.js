@@ -4,6 +4,8 @@ const loginDialog = document.querySelector('#loginDialog');
 const loginButton = document.querySelector('#loginButton');
 const logoutButton = document.querySelector('#logoutButton');
 const memberSection = document.querySelector('#memberSection');
+const profileSection = document.querySelector('#profileSection');
+const myProfileButton = document.querySelector('#myProfileButton');
 
 let token = sessionStorage.getItem('sorideToken') || '';
 let pendingAction = null;
@@ -148,11 +150,26 @@ async function loadBookings() {
   list.replaceChildren(...bookings.map(bookingCard));
 }
 
-async function enterMemberArea() {
+async function loadProfile() {
   const profile = await api('/students/me');
+  document.querySelector('#profileStudentId').textContent = profile.student_id;
+  document.querySelector('#profileName').textContent = `${profile.first_name} ${profile.last_name}`.trim() || 'Not provided';
+  document.querySelector('#profileEmail').textContent = profile.email;
+  document.querySelector('#profilePhone').textContent = profile.phone || 'Not provided';
+  document.querySelector('#profilePhoneInput').value = profile.phone || '';
+  const picture = document.querySelector('#profilePicture');
+  picture.hidden = !profile.picture_url;
+  if (profile.picture_url) picture.src = profile.picture_url;
+  else picture.removeAttribute('src');
   document.querySelector('#memberName').textContent =
     `Signed in as ${profile.first_name} ${profile.last_name} (${profile.student_id})`;
+}
+
+async function enterMemberArea() {
+  await loadProfile();
+  profileSection.hidden = false;
   memberSection.hidden = false;
+  myProfileButton.hidden = false;
   loginButton.hidden = true;
   document.querySelector('#signupButton').hidden = true;
   logoutButton.hidden = false;
@@ -223,6 +240,36 @@ document.querySelector('#myBookingsButton').addEventListener('click', () => {
   }).catch(error => showMessage(error.message, true));
 });
 
+myProfileButton.addEventListener('click', () => {
+  profileSection.scrollIntoView({ behavior: 'smooth' });
+});
+
+document.querySelector('#updatePhoneForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const phone = document.querySelector('#profilePhoneInput').value.trim();
+  const status = document.querySelector('#profileMessage');
+  if (!/^0[0-9]{9}$/.test(phone)) {
+    status.textContent = 'Enter a 10-digit Thai phone number.';
+    status.className = 'error';
+    return;
+  }
+  const button = document.querySelector('#updatePhoneButton');
+  button.disabled = true;
+  status.textContent = 'Saving...';
+  status.className = '';
+  try {
+    await api('/students/me', { method: 'PATCH', body: JSON.stringify({ phone }) });
+    await loadProfile();
+    status.textContent = 'Phone number updated.';
+    status.className = 'success';
+  } catch (error) {
+    status.textContent = error.message;
+    status.className = 'error';
+  } finally {
+    button.disabled = false;
+  }
+});
+
 loginButton.addEventListener('click', openLogin);
 document.querySelector('#signupButton').addEventListener('click', () => showAuth('signup'));
 document.querySelector('#switchAuth').addEventListener('click', () => showAuth(authMode === 'signup' ? 'login' : 'signup'));
@@ -231,7 +278,10 @@ logoutButton.addEventListener('click', () => {
   sessionStorage.removeItem('sorideToken');
   token = '';
   pendingAction = null;
+  profileSection.hidden = true;
   memberSection.hidden = true;
+  myProfileButton.hidden = true;
+  document.querySelector('#profileMessage').textContent = '';
   loginButton.hidden = false;
   document.querySelector('#signupButton').hidden = false;
   logoutButton.hidden = true;
