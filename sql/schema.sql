@@ -44,6 +44,7 @@ CREATE TABLE Vehicle (
     driver_id BIGINT NOT NULL,
     plate_number VARCHAR(20) NOT NULL UNIQUE,
     model VARCHAR(100) NOT NULL,
+    color VARCHAR(45),
 
     -- Passenger seats only: exclude the driver's seat.
     seat_capacity INT NOT NULL,
