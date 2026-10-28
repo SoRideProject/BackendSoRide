@@ -10,7 +10,11 @@
   <header class="site-header">
     <a class="brand" href="#home">SoRIDE</a>
     <nav aria-label="Main navigation">
+      <a class="primary-link" href="/admin.html">For admin</a>
       <a href="#ridesSection">Find a ride</a>
+      <a href="#offerSection">Offer a Ride</a>
+      <a href="#driverSection">Driver profile</a>
+      <a href="#vehiclesSection">My vehicles</a>
       <button id="myProfileButton" class="link-button" type="button" hidden>My profile</button>
       <button id="myBookingsButton" class="link-button" type="button">My bookings</button>
       <button id="signupButton" type="button">Sign up</button>
@@ -24,7 +28,7 @@
       <p class="eyebrow">SIIT student carpool</p>
       <h1>Share a ride to campus</h1>
       <p>Browse available rides without signing in. You will be asked to sign in only when you book or open a member function.</p>
-      <a class="primary-link" href="#ridesSection">Browse rides</a>
+      <div class="home-actions"><a class="action-card" href="#ridesSection"><strong>Find a Ride →</strong><span>Search for available rides to campus.</span></a><a class="action-card" href="#offerSection"><strong>＋ Offer a Ride</strong><span>Share your spare seats with other students.</span></a></div>
     </section>
 
     <p id="message" role="status" aria-live="polite"></p>
@@ -38,6 +42,64 @@
         <button id="refresh" type="button">Refresh</button>
       </div>
       <div id="rides" class="ride-list"></div>
+    </section>
+
+    <section id="offerSection" hidden aria-labelledby="offerTitle">
+      <div class="offer-banner"><p class="eyebrow">Share your journey</p><h2 id="offerTitle">Offer a Ride</h2><p>Travel together to SIIT.</p></div>
+      <ol class="steps"><li>1 · Driver profile</li><li>2 · Add a vehicle</li><li>3 · Publish ride</li></ol>
+      <p id="offerStatus" role="status" aria-live="polite"></p>
+      <button id="offerLogin" type="button" hidden>Sign in to offer a ride</button>
+      <a href="#driverSection" class="back-link">Manage driver profile →</a>
+      <div id="noVehicle" class="empty-state" hidden><div class="vehicle-symbol" aria-hidden="true">＋</div><h3>Add a vehicle first</h3><p>Register your vehicle to start sharing your spare seats.</p><a class="primary-link" href="#vehiclesSection">＋ Add a Vehicle</a></div>
+      <form id="rideForm" class="flow-form" hidden>
+        <label>Destination<select name="destination" required><option>BKD Campus</option><option>Rangsit Campus</option></select></label>
+        <label>Pick up location<select name="pick_up_location" required><option value="">Choose pickup location</option><option>2B casa</option><option>Kave</option><option>Dcondo</option><option>Modiz</option><option>Rangsit Campus</option><option>BKD Campus</option></select></label>
+        <label>Departure date and time<input name="departure_time" type="datetime-local" required></label>
+        <label>Vehicle<select id="rideVehicle" name="vehicle_id" required></select></label>
+        <a href="#vehiclesSection">＋ Register a vehicle</a>
+        <label>Seats offered<input id="offeredSeats" name="offered_seats" type="number" min="1" step="1" value="1" required></label>
+        <p id="seatHint" class="field-hint"></p>
+        <button type="submit">Publish Ride</button>
+      </form>
+      <div id="myRidesPanel" class="my-rides-panel" hidden aria-labelledby="myRidesTitle">
+        <div class="section-heading"><div><p class="eyebrow">Driver trips</p><h2 id="myRidesTitle">My rides</h2></div><button id="refreshMyRides" type="button">Refresh</button></div>
+        <p>Cancel an upcoming ride before it has pending or confirmed bookings.</p>
+        <p id="myRidesMessage" role="status" aria-live="polite"></p>
+        <div id="myRides" class="ride-list"></div>
+      </div>
+      <a class="back-link" href="#home">Back to home</a>
+    </section>
+
+    <section id="driverSection" hidden aria-labelledby="driverTitle">
+      <div class="section-heading"><div><p class="eyebrow">Driver account</p><h2 id="driverTitle">Driver profile</h2></div><button id="refreshDriver" type="button">Refresh status</button></div>
+      <p id="driverStatus" role="status" aria-live="polite"></p>
+      <button id="driverLogin" type="button" hidden>Sign in to continue</button>
+      <dl id="driverDetails" class="driver-details" hidden></dl>
+      <form id="driverForm" class="flow-form" hidden>
+        <h3 id="driverFormTitle">Register as a driver</h3><p>Your driver profile must be approved before you can add a vehicle and publish rides.</p>
+        <label>Driving licence number<input name="license_no" maxlength="50" required></label>
+        <label>Payment QR image URL (optional)<input name="payment_qr_url" type="url" maxlength="500" placeholder="https://example.com/payment-qr.png"></label><p class="field-hint">Changing your licence number requires approval again.</p><button type="submit">Submit for approval</button>
+      </form>
+      <a class="primary-link" href="#vehiclesSection">My vehicles →</a>
+      <a class="back-link" href="#offerSection">Continue to Offer a Ride</a>
+    </section>
+
+    <section id="vehiclesSection" hidden aria-labelledby="vehiclesTitle">
+      <h2 id="vehiclesTitle">My vehicles</h2><p>Manage the vehicles you use for shared rides.</p>
+      <p id="vehicleStatus" role="status" aria-live="polite"></p>
+      <a id="vehicleDriverLink" href="#driverSection">View driver profile and approval status →</a>
+      <button id="vehicleLogin" type="button" hidden>Sign in to manage vehicles</button>
+      <div id="vehicleList" class="ride-list"></div>
+      <form id="vehicleForm" class="flow-form" hidden>
+        <h3 id="vehicleFormTitle">Add a vehicle</h3><p id="vehicleEditHint" class="field-hint" hidden>For vehicles already used in trips, you can change the color only. Keep the plate number, model and passenger capacity unchanged.</p><p class="notice">Use a vehicle you own. This vehicle will be linked to your student account.</p>
+        <label>Vehicle brand and model<input name="model" placeholder="e.g. Honda Civic" maxlength="100" required></label>
+        <label>Color<input name="color" placeholder="e.g. Black" maxlength="50" required></label>
+        <label>Plate number<input name="plate_number" maxlength="20" required></label>
+        <label>Passenger capacity<input name="seat_capacity" type="number" min="1" max="6" step="1" value="2" required></label>
+        <p class="field-hint">Maximum passenger seats, excluding the driver.</p>
+        <button type="submit">Save and Continue</button><button id="cancelVehicleEdit" type="button" hidden>Cancel edit</button>
+      </form>
+      <a class="back-link" href="#offerSection">Back to Offer a Ride</a>
     </section>
 
     <section id="profileSection" hidden aria-labelledby="profileTitle">

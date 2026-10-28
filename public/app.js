@@ -41,7 +41,11 @@ async function api(path, options = {}) {
 
   const response = await fetch(path, { ...options, headers });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+  if (!response.ok) {
+    const error = new Error(data.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
@@ -63,13 +67,13 @@ function rideCard(ride) {
   const time = document.createElement('p');
   time.textContent = new Date(ride.departure_time).toLocaleString();
   const car = document.createElement('p');
-  car.textContent = `${ride.model} · ${ride.available_seats} seat(s) available · THB ${ride.price_per_seat}`;
+  car.textContent = `${ride.model} · ${ride.available_seats} seat(s) available`;
   details.append(title, time, car);
 
   const controls = document.createElement('div');
   controls.className = 'booking-controls';
   const seatLabel = document.createElement('span');
-  seatLabel.textContent = '1 seat for yourself · THB 40';
+  seatLabel.textContent = '1 seat for yourself';
 
   const bookButton = document.createElement('button');
   bookButton.type = 'button';
@@ -113,7 +117,11 @@ function bookingCard(booking) {
   const title = document.createElement('h3');
   title.textContent = `${booking.origin} → ${booking.destination}`;
   const summary = document.createElement('p');
-  summary.textContent = `${new Date(booking.departure_time).toLocaleString()} · ${booking.number_of_seats} seat(s) · ${booking.booking_status}`;
+  summary.textContent = `${new Date(booking.departure_time).toLocaleString()} · ${booking.number_of_seats} seat(s) · `;
+  const status = document.createElement('span');
+  status.textContent = booking.booking_status;
+  if (booking.booking_status === 'cancelled') status.className = 'booking-status-cancelled';
+  summary.append(status);
   details.append(title, summary);
   card.append(details);
 
@@ -202,6 +210,7 @@ async function onGoogleCredential(response) {
     await enterMemberArea();
     loginDialog.close();
     showMessage('Signed in successfully.');
+    if (['#offerSection', '#vehiclesSection', '#driverSection'].includes(location.hash)) await loadDriverJourney();
 
     const action = pendingAction;
     pendingAction = null;
@@ -324,4 +333,225 @@ if (token) {
     sessionStorage.removeItem('sorideToken');
     token = '';
   });
+}
+
+
+// Driver journey: sign in, register, add a vehicle, then publish a ride.
+const offerStatus = document.querySelector('#offerStatus');
+const vehicleStatus = document.querySelector('#vehicleStatus');
+const driverStatus = document.querySelector('#driverStatus');
+let currentDriver = null;
+let editingVehicleId = null;
+let driverVehicles = [];
+let journeyRequest = 0;
+let myRidesRequest = 0;
+function updateSeatLimit() {
+  const vehicle = driverVehicles.find(v => String(v.vehicle_id) === document.querySelector('#rideVehicle').value);
+  const input = document.querySelector('#offeredSeats');
+  input.max = vehicle ? vehicle.seat_capacity : 1;
+  input.value = Math.min(Number(input.value) || 1, Number(input.max));
+  document.querySelector('#seatHint').textContent = `Maximum ${input.max} passenger seats.`;
+}
+async function loadDriverJourney() {
+  const request = ++journeyRequest;
+  loadMyRides();
+  for (const id of ['driverForm', 'driverDetails', 'driverLogin', 'vehicleLogin', 'vehicleForm', 'rideForm', 'noVehicle', 'offerLogin']) document.getElementById(id).hidden = true;
+  resetVehicleEditor();
+  currentDriver = null;
+  document.querySelector('#driverDetails').replaceChildren();
+  document.querySelector('#driverForm').reset();
+  document.querySelector('#vehicleList').replaceChildren();
+  driverStatus.textContent = offerStatus.textContent = vehicleStatus.textContent = token ? 'Loading driver profile…' : 'Sign in to register your vehicle and offer a ride.';
+  if (!token) { for (const id of ['offerLogin', 'driverLogin', 'vehicleLogin']) document.getElementById(id).hidden = false; return; }
+  try {
+    let driver;
+    try { driver = await api('/drivers/me'); }
+    catch (error) { if (error.status !== 404) throw error; }
+    if (request !== journeyRequest) return;
+    currentDriver = driver || null;
+    document.querySelector('#driverForm').hidden = false;
+    document.querySelector('#driverFormTitle').textContent = driver ? 'Edit driver details' : 'Register as a driver';
+    document.querySelector('#driverForm button').textContent = driver ? 'Save driver details' : 'Submit for approval';
+    if (!driver) {
+      driverStatus.textContent = offerStatus.textContent = 'First, complete your driver profile.';
+      vehicleStatus.textContent = 'Register as a driver from Offer a Ride first.';
+      document.querySelector('#driverForm').hidden = false;
+      return;
+    }
+    driverStatus.textContent = `Driver status: ${driver.driver_status}`;
+    const details = document.querySelector('#driverDetails');
+    details.hidden = false;
+    for (const [label, value] of [['Driver ID', driver.driver_id], ['Licence number', driver.license_no], ['Approval status', driver.driver_status]]) {
+      const dt = document.createElement('dt'); dt.textContent = label;
+      const dd = document.createElement('dd'); dd.textContent = value || 'Not provided';
+      details.append(dt, dd);
+    }
+    document.querySelector('#driverForm [name=license_no]').value = driver.license_no || '';
+    document.querySelector('#driverForm [name=payment_qr_url]').value = driver.payment_qr_url || '';
+    if (driver.driver_status !== 'approved') {
+      driverStatus.textContent = offerStatus.textContent = vehicleStatus.textContent = driver.driver_status === 'pending'
+        ? 'Your driver profile is awaiting approval. You can continue once it is approved.'
+        : 'Your driver profile is not approved. Please contact the administrator.';
+      return;
+    }
+    const vehicles = await api('/vehicles/mine');
+    if (request !== journeyRequest) return;
+    driverVehicles = vehicles;
+    offerStatus.textContent = '';
+    vehicleStatus.textContent = `${vehicles.length} vehicle(s)`;
+    document.querySelector('#vehicleForm').hidden = false;
+    document.querySelector('#noVehicle').hidden = vehicles.length > 0;
+    document.querySelector('#rideForm').hidden = !vehicles.length;
+    document.querySelector('#rideVehicle').replaceChildren(...vehicles.map(v => new Option(`${v.model}${v.color ? ` (${v.color})` : ''} · ${v.plate_number}`, v.vehicle_id)));
+    document.querySelector('#vehicleList').replaceChildren(...vehicles.map(v => {
+      const card = document.createElement('article'); card.className = 'ride-card';
+      const details = document.createElement('div');
+      const title = document.createElement('h3'); title.textContent = `${v.model}${v.color ? ` (${v.color})` : ''}`;
+      const description = document.createElement('p'); description.textContent = `${v.plate_number} · ${v.seat_capacity} passenger seats`;
+      details.append(title, description);
+      const actions = document.createElement('div'); actions.className = 'vehicle-actions';
+      const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit';
+      edit.addEventListener('click', () => {
+        editingVehicleId = v.vehicle_id;
+        const form = document.querySelector('#vehicleForm');
+        for (const name of ['model', 'color', 'plate_number', 'seat_capacity']) form.elements[name].value = v[name] ?? '';
+        document.querySelector('#vehicleFormTitle').textContent = 'Edit vehicle';
+        document.querySelector('#vehicleEditHint').hidden = false;
+        form.querySelector('button[type=submit]').textContent = 'Save changes';
+        document.querySelector('#cancelVehicleEdit').hidden = false;
+        form.scrollIntoView({ behavior: 'smooth' }); form.elements.model.focus();
+      });
+      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete'; remove.className = 'danger-button';
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Delete ${v.model} (${v.plate_number})?`)) return;
+        remove.disabled = true;
+        try {
+          await api(`/vehicles/${v.vehicle_id}`, { method: 'DELETE' });
+          await loadDriverJourney(); vehicleStatus.textContent = 'Vehicle deleted.';
+        } catch (error) { vehicleStatus.textContent = error.message; }
+        finally { remove.disabled = false; }
+      });
+      actions.append(edit, remove); card.append(details, actions);
+      return card;
+    }));
+    updateSeatLimit();
+  } catch (error) { if (request === journeyRequest) driverStatus.textContent = offerStatus.textContent = vehicleStatus.textContent = error.message; }
+}
+function routeJourney() {
+  const page = location.hash;
+  document.querySelector('#driverSection').hidden = page !== '#driverSection';
+  document.querySelector('#offerSection').hidden = page !== '#offerSection';
+  document.querySelector('#vehiclesSection').hidden = page !== '#vehiclesSection';
+  const inJourney = ['#offerSection', '#vehiclesSection', '#driverSection'].includes(page);
+  document.querySelector('.hero').hidden = inJourney;
+  document.querySelector('#ridesSection').hidden = inJourney;
+  if (inJourney) {
+    loadDriverJourney();
+    document.querySelector(page).scrollIntoView({ behavior: 'smooth' });
+  }
+}
+window.addEventListener('hashchange', routeJourney);
+document.querySelector('#rideVehicle').addEventListener('change', updateSeatLimit);
+document.querySelector('#offerLogin').addEventListener('click', () => requireLogin(loadDriverJourney));
+logoutButton.addEventListener('click', loadDriverJourney);
+function journeyForm(id, status, submit) {
+  document.getElementById(id).addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    status.textContent = 'Saving…';
+    try { await submit(Object.fromEntries(new FormData(form)), form); }
+    catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+}
+journeyForm('driverForm', driverStatus, async (data, form) => {
+  await api(currentDriver ? '/drivers/me' : '/drivers', { method: currentDriver ? 'PATCH' : 'POST', body: JSON.stringify(data) });
+  form.reset(); await loadDriverJourney();
+});
+journeyForm('vehicleForm', vehicleStatus, async (data, form) => {
+  data.seat_capacity = Number(data.seat_capacity);
+  const editing = editingVehicleId !== null;
+  await api(editing ? `/vehicles/${editingVehicleId}` : '/vehicles', { method: editing ? 'PATCH' : 'POST', body: JSON.stringify(data) });
+  resetVehicleEditor();
+  if (editing) { await loadDriverJourney(); vehicleStatus.textContent = 'Vehicle updated.'; }
+  else location.hash = 'offerSection';
+});
+journeyForm('rideForm', offerStatus, async (data, form) => {
+  const departure = new Date(data.departure_time);
+  if (!Number.isFinite(departure.getTime()) || departure <= new Date()) throw new Error('Choose a future departure date and time.');
+  if (data.pick_up_location === data.destination) throw new Error('Choose a pickup location different from your destination.');
+  data.departure_time = departure.toISOString();
+  data.vehicle_id = Number(data.vehicle_id);
+  data.offered_seats = Number(data.offered_seats);
+  const result = await api('/rides', { method: 'POST', body: JSON.stringify(data) });
+  form.reset(); updateSeatLimit();
+  loadMyRides();
+  offerStatus.textContent = `Ride #${result.ride_id} published successfully. Passengers can now find your ride.`;
+  loadRides().catch(error => showMessage(`Ride published, but the ride list could not refresh: ${error.message}`, true));
+});
+function resetVehicleEditor() {
+  editingVehicleId = null;
+  document.querySelector('#vehicleForm').reset();
+  document.querySelector('#vehicleFormTitle').textContent = 'Add a vehicle';
+  document.querySelector('#vehicleEditHint').hidden = true;
+  document.querySelector('#vehicleForm button[type=submit]').textContent = 'Save and Continue';
+  document.querySelector('#cancelVehicleEdit').hidden = true;
+}
+document.querySelector('#cancelVehicleEdit').addEventListener('click', resetVehicleEditor);
+document.querySelector('#refreshDriver').addEventListener('click', loadDriverJourney);
+for (const id of ['driverLogin', 'vehicleLogin']) document.getElementById(id).addEventListener('click', () => requireLogin(loadDriverJourney));
+document.querySelector('#refreshMyRides').addEventListener('click', loadMyRides);
+routeJourney();
+
+async function loadMyRides() {
+  const request = ++myRidesRequest;
+  const panel = document.querySelector('#myRidesPanel');
+  const list = document.querySelector('#myRides');
+  const status = document.querySelector('#myRidesMessage');
+  panel.hidden = !token;
+  list.replaceChildren();
+  status.textContent = '';
+  if (!token) return;
+  status.textContent = 'Loading your rides…';
+  try {
+    const rides = await api('/rides/mine');
+    if (request !== myRidesRequest || !token) return;
+    status.textContent = rides.length ? '' : 'You have not offered any rides yet.';
+    list.replaceChildren(...rides.map(ride => {
+      const card = document.createElement('article'); card.className = 'ride-card';
+      const details = document.createElement('div');
+      const title = document.createElement('h3'); title.textContent = `${ride.origin} → ${ride.destination}`;
+      const time = document.createElement('p'); time.textContent = new Date(ride.departure_time).toLocaleString();
+      const car = document.createElement('p'); car.textContent = `${ride.model}${ride.color ? ` (${ride.color})` : ''} · ${ride.plate_number}`;
+      const seats = document.createElement('p'); seats.textContent = `${ride.available_seats}/${ride.offered_seats} seats available · ${ride.active_bookings} active booking(s)`;
+      const badge = document.createElement('span'); badge.textContent = ride.ride_status;
+      badge.className = ride.ride_status === 'cancelled' ? 'booking-status-cancelled' : 'ride-status-badge';
+      details.append(title, time, car, seats, badge); card.append(details);
+      if (ride.ride_status === 'open') {
+        const controls = document.createElement('div');
+        const button = document.createElement('button'); button.type = 'button'; button.className = 'danger-button'; button.textContent = 'Cancel ride';
+        const departed = new Date(ride.departure_time) <= new Date();
+        button.disabled = departed || Number(ride.active_bookings) > 0;
+        if (button.disabled) {
+          const reason = document.createElement('p'); reason.className = 'field-hint';
+          reason.textContent = departed ? 'Departure time has passed.' : 'Passengers must cancel their bookings first.';
+          controls.append(reason);
+        }
+        button.addEventListener('click', async () => {
+          if (!confirm(`Cancel your ride from ${ride.origin} to ${ride.destination} on ${new Date(ride.departure_time).toLocaleString()}?`)) return;
+          button.disabled = true;
+          try {
+            await api(`/rides/${ride.ride_id}/cancel`, { method: 'PATCH', body: '{}' });
+            await loadMyRides();
+            if (token) status.textContent = 'Ride cancelled successfully.';
+            loadRides().catch(error => showMessage(error.message, true));
+          } catch (error) { if (token) status.textContent = error.message; button.disabled = false; }
+        });
+        controls.append(button); card.append(controls);
+      }
+      return card;
+    }));
+  } catch (error) { if (request === myRidesRequest && token) status.textContent = error.message; }
 }
