@@ -5,6 +5,7 @@ function requireAuth(req, res, next) {
   if (!token || !process.env.JWT_SECRET) return res.status(401).json({ error: 'Sign in required' });
   try {
     const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (!payload.studentId || payload.role === 'admin') return res.status(401).json({ error: 'Student sign in required' });
     req.studentId = payload.studentId;
     next();
   } catch (_err) {
