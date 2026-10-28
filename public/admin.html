@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SoRIDE | Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="site-header"><a class="brand" href="/">SoRIDE</a><nav aria-label="Admin navigation"><a href="/">Back to home</a><button id="adminLogout" type="button" hidden>Admin log out</button></nav></header>
+<main>
+<section aria-labelledby="adminTitle"><p class="eyebrow">Administration</p><h1 id="adminTitle">Driver approvals</h1><p>Review driver details before granting access to vehicle registration and ride publishing.</p>
+<p id="adminMessage" role="status" aria-live="polite"></p>
+<form id="adminLoginForm" class="flow-form">
+<h2>For admin</h2>
+<label>Username<input name="username" autocomplete="username" maxlength="100" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+<button type="submit">Sign in</button>
+</form>
+<div id="adminDashboard" hidden>
+<div class="section-heading"><label>Driver status <select id="adminFilter"><option value="pending">Pending approval</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="all">All drivers</option></select></label><button id="adminRefresh" type="button">Refresh</button></div>
+<p id="adminCount"></p><div id="adminDrivers" class="ride-list"></div>
+</div>
+</section>
+</main><script src="/admin.js"></script>
+</body></html>
