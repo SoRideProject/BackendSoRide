@@ -146,3 +146,9 @@ section { scroll-margin-top: 130px; }
 
 .my-rides-panel { margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5d8eb; }
 .ride-status-badge { display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px; background: #f1e6f5; color: #702784; font-size: .85rem; font-weight: 700; }
+
+.admin-search { margin: 20px 0; }
+.admin-search label { display: block; font-weight: 600; margin-bottom: 8px; }
+.admin-search > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.admin-search input { flex: 1 1 220px; min-width: 0; padding: 12px; border: 1px solid #91649e; border-radius: 8px; }
+#adminStudents .ride-card { overflow-wrap: anywhere; }

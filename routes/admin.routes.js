@@ -8,15 +8,23 @@ const attempts = new Map();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.post('/login', (req, res) => {
   const { username, password } = req.body || {};
-  const { ADMIN_USERNAME, ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_SALT, JWT_SECRET } = process.env;
-  if (!ADMIN_USERNAME || !ADMIN_PASSWORD_HASH || !ADMIN_PASSWORD_SALT || !JWT_SECRET) return res.status(503).json({ error: 'Admin access is not configured.' });
+  const { ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_SALT, JWT_SECRET } = process.env;
+  const useHash = Boolean(ADMIN_PASSWORD_HASH || ADMIN_PASSWORD_SALT);
+  const passwordConfigured = useHash
+    ? Boolean(ADMIN_PASSWORD_SALT && /^[a-f0-9]{128}$/i.test(ADMIN_PASSWORD_HASH || ''))
+    : Boolean(ADMIN_PASSWORD);
+  if (!ADMIN_USERNAME || !passwordConfigured || !JWT_SECRET) return res.status(503).json({ error: 'Admin access is not configured.' });
   const now = Date.now();
   for (const [key, entry] of attempts) if (entry.until < now) attempts.delete(key);
   const entry = attempts.get(req.ip) || { count: 0, until: now + 15 * 60 * 1000 };
   if (entry.count >= 5) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   if (typeof username !== 'string' || typeof password !== 'string' || password.length > 256 || username.length > 100) return res.status(400).json({ error: 'Enter username and password.' });
-  const actual = crypto.scryptSync(password, ADMIN_PASSWORD_SALT, 64);
-  const expected = Buffer.from(ADMIN_PASSWORD_HASH, 'hex');
+  const actual = useHash
+    ? crypto.scryptSync(password, ADMIN_PASSWORD_SALT, 64)
+    : crypto.createHash('sha256').update(password).digest();
+  const expected = useHash
+    ? Buffer.from(ADMIN_PASSWORD_HASH, 'hex')
+    : crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
   if (expected.length !== actual.length || !crypto.timingSafeEqual(actual, expected) || username !== ADMIN_USERNAME) {
     entry.count++; attempts.set(req.ip, entry);
     return res.status(401).json({ error: 'Incorrect username or password.' });
@@ -34,10 +42,27 @@ router.use((req, res, next) => {
 });
 router.get('/drivers', wrap(async (req, res) => {
   const status = req.query.status || 'pending';
+  const q = req.query.q || '';
+  if (typeof q !== 'string' || q.length > 100) return res.status(400).json({ error: 'Search must be at most 100 characters.' });
   if (!['pending', 'approved', 'suspended', 'all'].includes(status)) return res.status(400).json({ error: 'Invalid status.' });
+  const conditions = [];
+  const params = [];
+  if (status !== 'all') { conditions.push('d.driver_status = ?'); params.push(status); }
+  if (q.trim()) {
+    conditions.push("LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', s.first_name, s.last_name, s.student_id, s.email))) > 0");
+    params.push(q.trim());
+  }
   const [rows] = await pool.execute(`SELECT d.driver_id, d.student_id, d.license_no, d.driver_status,
     s.first_name, s.last_name, s.email FROM Driver d JOIN Student s ON s.student_id = d.student_id
-    ${status === 'all' ? '' : 'WHERE d.driver_status = ?'} ORDER BY d.driver_id DESC`, status === 'all' ? [] : [status]);
+    ${conditions.length ? 'WHERE ' + conditions.join(' AND ') : ''} ORDER BY d.driver_id DESC`, params);
+  res.json(rows);
+}));
+router.get('/students', wrap(async (req, res) => {
+  const q = req.query.q || '';
+  if (typeof q !== 'string' || q.length > 100) return res.status(400).json({ error: 'Search must be at most 100 characters.' });
+  const [rows] = await pool.execute(`SELECT student_id, first_name, last_name, email, phone FROM Student
+    ${q.trim() ? "WHERE LOCATE(LOWER(?), LOWER(CONCAT_WS(' ', first_name, last_name, student_id, email))) > 0" : ''}
+    ORDER BY first_name, last_name, student_id`, q.trim() ? [q.trim()] : []);
   res.json(rows);
 }));
 router.patch('/drivers/:id/status', wrap(async (req, res) => {

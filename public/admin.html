@@ -4,7 +4,7 @@
 <body>
 <header class="site-header"><a class="brand" href="/">SoRIDE</a><nav aria-label="Admin navigation"><a href="/">Back to home</a><button id="adminLogout" type="button" hidden>Admin log out</button></nav></header>
 <main>
-<section aria-labelledby="adminTitle"><p class="eyebrow">Administration</p><h1 id="adminTitle">Driver approvals</h1><p>Review driver details before granting access to vehicle registration and ride publishing.</p>
+<section aria-labelledby="adminTitle"><p class="eyebrow">Administration</p><h1 id="adminTitle">Admin dashboard</h1><p>Review driver details before granting access to vehicle registration and ride publishing.</p>
 <p id="adminMessage" role="status" aria-live="polite"></p>
 <form id="adminLoginForm" class="flow-form">
 <h2>For admin</h2>
@@ -13,8 +13,16 @@
 <button type="submit">Sign in</button>
 </form>
 <div id="adminDashboard" hidden>
+<h2>Driver approvals</h2>
+<form id="driverSearchForm" class="admin-search"><label for="driverSearch">Search drivers</label><div><input id="driverSearch" type="search" maxlength="100" placeholder="Name, student ID or email"><button type="submit">Search</button></div></form>
 <div class="section-heading"><label>Driver status <select id="adminFilter"><option value="pending">Pending approval</option><option value="approved">Approved</option><option value="suspended">Suspended</option><option value="all">All drivers</option></select></label><button id="adminRefresh" type="button">Refresh</button></div>
 <p id="adminCount"></p><div id="adminDrivers" class="ride-list"></div>
+<div class="my-rides-panel" aria-labelledby="studentsTitle">
+<div class="section-heading"><h2 id="studentsTitle">Students</h2><button id="studentsRefresh" type="button">Refresh students</button></div>
+<p>Students registered in SoRIDE.</p>
+<form id="studentSearchForm" class="admin-search"><label for="studentSearch">Search students</label><div><input id="studentSearch" type="search" maxlength="100" placeholder="Name, student ID or email"><button type="submit">Search</button></div></form>
+<p id="studentsMessage" role="status" aria-live="polite"></p><p id="studentsCount"></p><div id="adminStudents" class="ride-list"></div>
+</div>
 </div>
 </section>
 </main><script src="/admin.js"></script>

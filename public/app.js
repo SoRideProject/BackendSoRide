@@ -369,9 +369,7 @@ async function loadDriverJourney() {
     catch (error) { if (error.status !== 404) throw error; }
     if (request !== journeyRequest) return;
     currentDriver = driver || null;
-    document.querySelector('#driverForm').hidden = false;
-    document.querySelector('#driverFormTitle').textContent = driver ? 'Edit driver details' : 'Register as a driver';
-    document.querySelector('#driverForm button').textContent = driver ? 'Save driver details' : 'Submit for approval';
+    document.querySelector('#driverForm').hidden = Boolean(driver);
     if (!driver) {
       driverStatus.textContent = offerStatus.textContent = 'First, complete your driver profile.';
       vehicleStatus.textContent = 'Register as a driver from Offer a Ride first.';
@@ -386,8 +384,6 @@ async function loadDriverJourney() {
       const dd = document.createElement('dd'); dd.textContent = value || 'Not provided';
       details.append(dt, dd);
     }
-    document.querySelector('#driverForm [name=license_no]').value = driver.license_no || '';
-    document.querySelector('#driverForm [name=payment_qr_url]').value = driver.payment_qr_url || '';
     if (driver.driver_status !== 'approved') {
       driverStatus.textContent = offerStatus.textContent = vehicleStatus.textContent = driver.driver_status === 'pending'
         ? 'Your driver profile is awaiting approval. You can continue once it is approved.'
@@ -467,7 +463,7 @@ function journeyForm(id, status, submit) {
   });
 }
 journeyForm('driverForm', driverStatus, async (data, form) => {
-  await api(currentDriver ? '/drivers/me' : '/drivers', { method: currentDriver ? 'PATCH' : 'POST', body: JSON.stringify(data) });
+  await api('/drivers', { method: 'POST', body: JSON.stringify({ license_no: data.license_no }) });
   form.reset(); await loadDriverJourney();
 });
 journeyForm('vehicleForm', vehicleStatus, async (data, form) => {
