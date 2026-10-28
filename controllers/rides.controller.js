@@ -11,6 +11,12 @@ const PICKUP_LOCATIONS = [
   'BKD Campus'
 ];
 
+// Allowed destination locations
+const DESTINATIONS = [
+  'Rangsit Campus',
+  'BKD Campus'
+];
+
 // Return up to 100 open, future rides with vehicle details.
 // Optionally filter by an allowed pickup location.
 // Show the earliest departures first.
@@ -50,25 +56,236 @@ exports.list = async (req, res) => {
   res.json(rows);
 };
 
-
-exports.create = async (req, res) => {
-  const { vehicle_id, origin, destination, departure_time, offered_seats, price_per_seat } = req.body;
-  const price = Number(price_per_seat);
-  if (!positiveInt(vehicle_id) || !text(origin, 150) || !text(destination, 150) || !positiveInt(offered_seats) || !Number.isFinite(price) || price < 0 || !/^\d+(\.\d{1,2})?$/.test(String(price_per_seat)) || !departure_time || Number.isNaN(Date.parse(departure_time)) || Date.parse(departure_time) <= Date.now()) {
-    return res.status(400).json({ error: 'Invalid ride details' });
-  }
-  const [vehicles] = await pool.execute("SELECT v.vehicle_id, v.seat_capacity, d.driver_id FROM Vehicle v JOIN Driver d ON d.driver_id = v.driver_id WHERE v.vehicle_id = ? AND d.student_id = ? AND d.driver_status = 'approved'", [vehicle_id, req.studentId]);
-  if (!vehicles.length) return res.status(403).json({ error: 'Vehicle must belong to an approved driver' });
-  if (Number(offered_seats) > vehicles[0].seat_capacity) return res.status(400).json({ error: 'Seats exceed vehicle capacity' });
-  const [result] = await pool.execute(
-    'INSERT INTO Ride (driver_id, vehicle_id, origin, destination, departure_time, offered_seats, available_seats, price_per_seat) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [vehicles[0].driver_id, vehicle_id, origin.trim(), destination.trim(), new Date(departure_time), Number(offered_seats), Number(offered_seats), price]
+// Return rides owned by the signed-in driver.
+// Count confirmed bookings because they prevent ride cancellation.
+exports.mine = async (req, res) => {
+  const [rows] = await pool.execute(
+    `SELECT r.*, v.model, v.plate_number,
+      (
+        SELECT COUNT(*)
+        FROM Booking b
+        WHERE b.ride_id = r.ride_id
+          AND b.booking_status = 'confirmed'
+      ) AS active_bookings
+     FROM Ride r
+     JOIN Driver d ON d.driver_id = r.driver_id
+     JOIN Vehicle v ON v.vehicle_id = r.vehicle_id
+     WHERE d.student_id = ?
+     ORDER BY r.departure_time DESC`,
+    [req.studentId]
   );
-  res.status(201).json({ ride_id: result.insertId });
+
+  res.json(rows);
 };
+
+// Create a ride using an approved driver's own vehicle.
+exports.create = async (req, res) => {
+  const {
+    vehicle_id,
+    pick_up_location,
+    destination,
+    departure_time,
+    offered_seats
+  } = req.body;
+
+  // Both locations must be allowed, and they must be different.
+  if (
+    !PICKUP_LOCATIONS.includes(pick_up_location) ||
+    !DESTINATIONS.includes(destination) ||
+    pick_up_location === destination
+  ) {
+    return res.status(400).json({
+      error: 'Choose a valid pickup and a different destination'
+    });
+  }
+
+  // Accept the UTC timestamp sent by the frontend's toISOString().
+  const validDepartureFormat =
+    typeof departure_time === 'string' &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(departure_time);
+
+  const departureTimestamp = validDepartureFormat
+    ? Date.parse(departure_time)
+    : NaN;
+
+  // Reject invalid dates or dates JavaScript silently adjusts.
+  const validDepartureDate =
+    Number.isFinite(departureTimestamp) &&
+    new Date(departureTimestamp).toISOString() === departure_time;
+
+  // Reject invalid IDs, seats, or departure times.
+  if (
+    !positiveInt(vehicle_id) ||
+    !positiveInt(offered_seats) ||
+    Number(offered_seats) > 6 ||
+    !validDepartureDate ||
+    departureTimestamp <= Date.now()
+  ) {
+    return res.status(400).json({
+      error: 'Provide a valid vehicle, 1–6 seats, and a future departure'
+    });
+  }
+
+  // Convert the UTC instant to Thailand wall time for MySQL DATETIME.
+  const departureForDatabase = new Date(
+    departureTimestamp + 7 * 60 * 60 * 1000
+  )
+    .toISOString()
+    .slice(0, 19)
+    .replace('T', ' ');
+
+  // Find the selected vehicle only if it belongs to
+  // the signed-in student and their driver profile is approved.
+  const [vehicles] = await pool.execute(
+    `SELECT v.vehicle_id, v.seat_capacity, d.driver_id
+     FROM Vehicle v
+     JOIN Driver d ON d.driver_id = v.driver_id
+     WHERE v.vehicle_id = ?
+       AND d.student_id = ?
+       AND d.driver_status = 'approved'`,
+    [Number(vehicle_id), req.studentId]
+  );
+
+  if (!vehicles.length) {
+    return res.status(403).json({
+      error: 'Vehicle must belong to an approved driver'
+    });
+  }
+
+  // The driver cannot offer more seats than their vehicle holds.
+  if (Number(offered_seats) > vehicles[0].seat_capacity) {
+    return res.status(400).json({
+      error: 'Seats exceed vehicle capacity'
+    });
+  }
+
+  // All offered seats are available when the ride is first created.
+  const [result] = await pool.execute(
+    `INSERT INTO Ride (
+      driver_id,
+      vehicle_id,
+      pick_up_location,
+      destination,
+      departure_time,
+      offered_seats,
+      available_seats
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      vehicles[0].driver_id,
+      Number(vehicle_id),
+      pick_up_location,
+      destination,
+      departureForDatabase,
+      Number(offered_seats),
+      Number(offered_seats)
+    ]
+  );
+
+  return res.status(201).json({
+    ride_id: result.insertId,
+    message: 'Ride created successfully'
+  });
+};
+
+
+
+
+
+// Cancel the signed-in driver's open ride.
+// Block cancellation if confirmed passengers exist.
+// Cancel pending requests together with the ride.
 exports.cancel = async (req, res) => {
-  if (!positiveInt(req.params.id)) return res.status(400).json({ error: 'Invalid ride ID' });
-  const [result] = await pool.execute("UPDATE Ride r JOIN Driver d ON d.driver_id = r.driver_id SET r.ride_status = 'cancelled' WHERE r.ride_id = ? AND d.student_id = ? AND r.ride_status = 'open' AND NOT EXISTS (SELECT 1 FROM Booking b WHERE b.ride_id = r.ride_id AND b.booking_status = 'confirmed')", [req.params.id, req.studentId]);
-  if (!result.affectedRows) return res.status(404).json({ error: 'Open ride not found, or it still has confirmed bookings' });
-  res.json({ cancelled: true });
+  const rideId = Number(req.params.id);
+
+  if (!positiveInt(rideId)) {
+    return res.status(400).json({
+      error: 'Invalid ride ID'
+    });
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Lock the ride while checking and changing its state.
+    const [rides] = await connection.execute(
+      `SELECT driver_id, ride_status
+       FROM Ride
+       WHERE ride_id = ?
+       FOR UPDATE`,
+      [rideId]
+    );
+
+    if (!rides.length) {
+      await connection.rollback();
+      return res.status(404).json({
+        error: 'Ride not found'
+      });
+    }
+
+    // Check that the ride belongs to the signed-in student.
+    const [drivers] = await connection.execute(
+      `SELECT driver_id
+       FROM Driver
+       WHERE driver_id = ? AND student_id = ?`,
+      [rides[0].driver_id, req.studentId]
+    );
+
+    if (!drivers.length) {
+      await connection.rollback();
+      return res.status(404).json({
+        error: 'Ride not found'
+      });
+    }
+
+    if (rides[0].ride_status !== 'open') {
+      await connection.rollback();
+      return res.status(409).json({
+        error: 'Only open rides can be cancelled'
+      });
+    }
+
+    // Confirmed passengers must be handled before cancelling.
+    const [bookings] = await connection.execute(
+      `SELECT booking_id
+       FROM Booking
+       WHERE ride_id = ? AND booking_status = 'confirmed'
+       FOR UPDATE`,
+      [rideId]
+    );
+
+    if (bookings.length) {
+      await connection.rollback();
+      return res.status(409).json({
+        error: 'Cannot cancel a ride with confirmed passengers'
+      });
+    }
+
+    await connection.execute(
+      `UPDATE Ride
+       SET ride_status = 'cancelled'
+       WHERE ride_id = ?`,
+      [rideId]
+    );
+
+    await connection.execute(
+      `UPDATE Booking
+       SET booking_status = 'cancelled'
+       WHERE ride_id = ? AND booking_status = 'pending'`,
+      [rideId]
+    );
+
+    await connection.commit();
+
+    return res.json({
+      cancelled: true,
+      message: 'Ride and pending requests cancelled'
+    });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };

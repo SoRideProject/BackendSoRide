@@ -63,11 +63,15 @@ function rideCard(ride) {
 
   const details = document.createElement('div');
   const title = document.createElement('h3');
-  title.textContent = `${ride.origin} → ${ride.destination}`;
+  title.textContent = `${ride.pick_up_location} → ${ride.destination}`;
   const time = document.createElement('p');
   time.textContent = new Date(ride.departure_time).toLocaleString();
   const car = document.createElement('p');
-  car.textContent = `${ride.model} · ${ride.available_seats} seat(s) available`;
+
+
+
+  car.textContent = `${ride.model} · ${ride.available_seats} seat(s) available · THB 40`;
+
   details.append(title, time, car);
 
   const controls = document.createElement('div');
@@ -115,7 +119,7 @@ function bookingCard(booking) {
   card.className = 'ride-card';
   const details = document.createElement('div');
   const title = document.createElement('h3');
-  title.textContent = `${booking.origin} → ${booking.destination}`;
+  title.textContent = `${booking.pick_up_location} → ${booking.destination}`;
   const summary = document.createElement('p');
   summary.textContent = `${new Date(booking.departure_time).toLocaleString()} · ${booking.number_of_seats} seat(s) · `;
   const status = document.createElement('span');
@@ -384,6 +388,7 @@ async function loadDriverJourney() {
       const dd = document.createElement('dd'); dd.textContent = value || 'Not provided';
       details.append(dt, dd);
     }
+
     if (driver.driver_status !== 'approved') {
       driverStatus.textContent = offerStatus.textContent = vehicleStatus.textContent = driver.driver_status === 'pending'
         ? 'Your driver profile is awaiting approval. You can continue once it is approved.'
@@ -518,7 +523,7 @@ async function loadMyRides() {
     list.replaceChildren(...rides.map(ride => {
       const card = document.createElement('article'); card.className = 'ride-card';
       const details = document.createElement('div');
-      const title = document.createElement('h3'); title.textContent = `${ride.origin} → ${ride.destination}`;
+      const title = document.createElement('h3'); title.textContent = `${ride.pick_up_location} → ${ride.destination}`;
       const time = document.createElement('p'); time.textContent = new Date(ride.departure_time).toLocaleString();
       const car = document.createElement('p'); car.textContent = `${ride.model}${ride.color ? ` (${ride.color})` : ''} · ${ride.plate_number}`;
       const seats = document.createElement('p'); seats.textContent = `${ride.available_seats}/${ride.offered_seats} seats available · ${ride.active_bookings} active booking(s)`;
@@ -536,7 +541,7 @@ async function loadMyRides() {
           controls.append(reason);
         }
         button.addEventListener('click', async () => {
-          if (!confirm(`Cancel your ride from ${ride.origin} to ${ride.destination} on ${new Date(ride.departure_time).toLocaleString()}?`)) return;
+          if (!confirm(`Cancel your ride from ${ride.pick_up_location} to ${ride.destination} on ${new Date(ride.departure_time).toLocaleString()}?`)) return;
           button.disabled = true;
           try {
             await api(`/rides/${ride.ride_id}/cancel`, { method: 'PATCH', body: '{}' });

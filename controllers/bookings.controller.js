@@ -29,7 +29,7 @@ exports.create = async (req, res) => {
   } finally { connection.release(); }
 };
 exports.mine = async (req, res) => {
-  const [rows] = await pool.execute('SELECT b.*, r.origin, r.destination, r.departure_time FROM Booking b JOIN Passenger p ON p.passenger_id = b.passenger_id JOIN Ride r ON r.ride_id = b.ride_id WHERE p.student_id = ? ORDER BY b.booking_time DESC', [req.studentId]);
+  const [rows] = await pool.execute('SELECT b.*, r.pick_up_location, r.destination, r.departure_time FROM Booking b JOIN Passenger p ON p.passenger_id = b.passenger_id JOIN Ride r ON r.ride_id = b.ride_id WHERE p.student_id = ? ORDER BY b.booking_time DESC', [req.studentId]);
   res.json(rows);
 };
 exports.cancel = async (req, res) => {
