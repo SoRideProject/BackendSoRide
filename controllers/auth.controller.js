@@ -71,5 +71,6 @@ const authenticate = signup => async (req, res) => {
   res.status(201).json({ registered: true, message: 'Registration complete. Please log in with Google.' });
 };
 
+//Separate login and signup
 exports.google = authenticate(false);
 exports.signup = authenticate(true);
