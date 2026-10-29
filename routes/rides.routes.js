@@ -8,4 +8,5 @@ router.post('/', auth, wrap(c.create));
 router.patch('/:id/cancel', auth, wrap(c.cancel));
 router.post('/:id/bookings', auth, wrap(bookings.create));
 router.get('/mine', auth, wrap(c.mine));
+router.get('/:id/bookings', auth, wrap(bookings.forRide));
 module.exports = router;

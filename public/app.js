@@ -81,7 +81,7 @@ function rideCard(ride) {
 
   const bookButton = document.createElement('button');
   bookButton.type = 'button';
-  bookButton.textContent = 'Book ride';
+  bookButton.textContent = 'Request a seat';
   bookButton.disabled = ride.available_seats < 1;
   bookButton.addEventListener('click', () => {
     requireLogin(() => bookRide(ride.ride_id))
@@ -109,7 +109,7 @@ async function bookRide(rideId) {
     method: 'POST',
     body: JSON.stringify({ number_of_seats: 1 })
   });
-  showMessage('Ride booked successfully.');
+  showMessage('Request sent. Waiting for driver approval.');
   await Promise.all([loadRides(), loadBookings()]);
   memberSection.scrollIntoView({ behavior: 'smooth' });
 }
@@ -121,18 +121,41 @@ function bookingCard(booking) {
   const title = document.createElement('h3');
   title.textContent = `${booking.pick_up_location} → ${booking.destination}`;
   const summary = document.createElement('p');
-  summary.textContent = `${new Date(booking.departure_time).toLocaleString()} · ${booking.number_of_seats} seat(s) · `;
-  const status = document.createElement('span');
+  summary.textContent =
+    `${new Date(booking.departure_time).toLocaleString()} · 1 seat · `; const status = document.createElement('span');
   status.textContent = booking.booking_status;
   if (booking.booking_status === 'cancelled') status.className = 'booking-status-cancelled';
   summary.append(status);
   details.append(title, summary);
+  if (booking.booking_status === 'confirmed') {
+    const paymentStatus = document.createElement('p');
+    paymentStatus.textContent = booking.payment_status === 'paid'
+      ? 'Paid ฿40 — demo only'
+      : 'Unpaid · ฿40';
+    paymentStatus.dataset.paymentStatus = '';
+    details.append(paymentStatus);
+  }
+  if (booking.booking_status === 'confirmed') {
+    const paymentStatus = document.createElement('p');
+    paymentStatus.textContent = booking.payment_status === 'paid'
+      ? 'Paid ฿40 — demo only'
+      : 'Unpaid · ฿40';
+    paymentStatus.dataset.paymentStatus = '';
+    details.append(paymentStatus);
+  }
   card.append(details);
 
-  if (booking.booking_status === 'confirmed') {
+  if (['pending', 'confirmed'].includes(booking.booking_status)) {
     const cancelButton = document.createElement('button');
+    cancelButton.dataset.cancelBooking = '';
+    if (booking.payment_status === 'paid') {
+      cancelButton.disabled = true;
+      cancelButton.textContent = 'Paid bookings cannot be cancelled';
+    }
     cancelButton.type = 'button';
-    cancelButton.textContent = 'Cancel booking';
+    cancelButton.textContent = booking.booking_status === 'pending'
+      ? 'Cancel request'
+      : 'Cancel booking';
     cancelButton.addEventListener('click', async () => {
       try {
         await api(`/bookings/${booking.booking_id}/cancel`, {
@@ -147,7 +170,102 @@ function bookingCard(booking) {
     });
     card.append(cancelButton);
   }
+  if (booking.booking_status === 'confirmed') {
+    const payButton = document.createElement('button');
+    payButton.type = 'button';
+    payButton.textContent = 'Pay ฿40 / View payment';
+
+    const paymentPanel = document.createElement('div');
+
+    payButton.addEventListener('click', async () => {
+      payButton.disabled = true;
+
+      try {
+        await showDemoPayment(booking.booking_id, paymentPanel, card);
+      } finally {
+        payButton.disabled = false;
+      }
+    });
+
+    card.append(payButton, paymentPanel);
+  }
   return card;
+}
+
+// Show a static demo QR and let the passenger simulate payment.
+async function showDemoPayment(bookingId, panel, card) {
+  panel.textContent = 'Loading payment…';
+
+  try {
+    const payment = await api('/payments', {
+      method: 'POST',
+      body: JSON.stringify({ booking_id: bookingId })
+    });
+
+    panel.replaceChildren();
+
+    // A paid booking cannot be cancelled under our current demo rule.
+    function showPaid() {
+      const paymentLabel = card.querySelector('[data-payment-status]');
+      if (paymentLabel) {
+        paymentLabel.textContent = 'Paid ฿40 — demo only';
+      }
+      panel.replaceChildren();
+
+      const message = document.createElement('p');
+      message.textContent =
+        'Paid ฿40 — demo payment only. No money was transferred.';
+      panel.append(message);
+
+      const cancel = card.querySelector('[data-cancel-booking]');
+      if (cancel) {
+        cancel.disabled = true;
+        cancel.textContent = 'Paid bookings cannot be cancelled';
+      }
+    }
+
+    if (payment.payment_status === 'paid') {
+      showPaid();
+      return;
+    }
+
+    const notice = document.createElement('p');
+    notice.textContent = 'Demo only — no money is transferred. Fare: ฿40.';
+
+    const image = document.createElement('img');
+    image.src = "/TheGoat's_QR.jpeg";
+    image.alt = 'Demo payment QR image';
+    image.width = 220;
+    image.style.maxWidth = '100%';
+
+    const confirmButton = document.createElement('button');
+    confirmButton.type = 'button';
+    confirmButton.textContent = 'Confirm demo payment';
+
+    const feedback = document.createElement('p');
+    feedback.setAttribute('role', 'status');
+
+    confirmButton.addEventListener('click', async () => {
+      confirmButton.disabled = true;
+      feedback.textContent = 'Confirming…';
+
+      try {
+        await api(`/payments/${payment.payment_id}/paid`, {
+          method: 'PATCH',
+          body: '{}'
+        });
+
+        showPaid();
+      } catch (error) {
+        feedback.textContent = error.message;
+        confirmButton.disabled = false;
+      }
+    });
+
+    panel.append(notice, image, confirmButton, feedback);
+  } catch (error) {
+    panel.textContent = error.message;
+  }
 }
 
 async function loadBookings() {
@@ -526,8 +644,10 @@ async function loadMyRides() {
       const title = document.createElement('h3'); title.textContent = `${ride.pick_up_location} → ${ride.destination}`;
       const time = document.createElement('p'); time.textContent = new Date(ride.departure_time).toLocaleString();
       const car = document.createElement('p'); car.textContent = `${ride.model}${ride.color ? ` (${ride.color})` : ''} · ${ride.plate_number}`;
-      const seats = document.createElement('p'); seats.textContent = `${ride.available_seats}/${ride.offered_seats} seats available · ${ride.active_bookings} active booking(s)`;
-      const badge = document.createElement('span'); badge.textContent = ride.ride_status;
+      const seats = document.createElement('p');
+      seats.textContent =
+        `${ride.available_seats}/${ride.offered_seats} seats available · ` +
+        `${ride.active_bookings} confirmed booking(s)`; const badge = document.createElement('span'); badge.textContent = ride.ride_status;
       badge.className = ride.ride_status === 'cancelled' ? 'booking-status-cancelled' : 'ride-status-badge';
       details.append(title, time, car, seats, badge); card.append(details);
       if (ride.ride_status === 'open') {
@@ -552,7 +672,112 @@ async function loadMyRides() {
         });
         controls.append(button); card.append(controls);
       }
+      // Load this ride's passenger requests when the driver asks to see them.
+      const requestsButton = document.createElement('button');
+      requestsButton.type = 'button';
+      requestsButton.textContent = 'View requests';
+
+      const requestsList = document.createElement('div');
+
+      requestsButton.addEventListener('click', async () => {
+        requestsButton.disabled = true;
+        try {
+          await loadRideRequests(ride, requestsList);
+        } finally {
+          requestsButton.disabled = false;
+        }
+      });
+
+      card.append(requestsButton, requestsList);
       return card;
     }));
   } catch (error) { if (request === myRidesRequest && token) status.textContent = error.message; }
+}
+
+// Display passenger requests and let the ride owner approve or reject them.
+async function loadRideRequests(ride, container) {
+  container.textContent = 'Loading requests…';
+
+  try {
+    const bookings = await api(`/rides/${ride.ride_id}/bookings`);
+    container.replaceChildren();
+
+    if (!bookings.length) {
+      container.textContent = 'No passenger requests yet.';
+      return;
+    }
+
+    for (const booking of bookings) {
+      const row = document.createElement('div');
+
+      const summary = document.createElement('p');
+      const name =
+        `${booking.first_name} ${booking.last_name}`.trim() ||
+        'Passenger';
+
+      summary.textContent = `${name} · ${booking.booking_status}`;
+      row.append(summary);
+
+      const canDecide =
+        booking.booking_status === 'pending' &&
+        ride.ride_status === 'open' &&
+        new Date(ride.departure_time) > new Date();
+
+      if (canDecide) {
+        const approve = document.createElement('button');
+        approve.type = 'button';
+        approve.textContent = 'Approve';
+
+        const reject = document.createElement('button');
+        reject.type = 'button';
+        reject.textContent = 'Reject';
+
+        const feedback = document.createElement('p');
+        feedback.setAttribute('role', 'status');
+
+        async function decide(status) {
+          approve.disabled = true;
+          reject.disabled = true;
+          feedback.textContent = 'Saving…';
+
+          try {
+            await api(`/bookings/${booking.booking_id}/status`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status })
+            });
+          } catch (error) {
+            feedback.textContent = error.message;
+            approve.disabled = false;
+            reject.disabled = false;
+            return;
+          }
+
+          // Reload seat counts and booking statuses after a successful decision.
+          await loadMyRides();
+
+          showMessage(
+            status === 'confirmed'
+              ? 'Passenger approved. One seat reserved.'
+              : 'Request rejected.'
+          );
+
+          loadRides().catch(error => {
+            showMessage(
+              `Decision saved, but public rides could not refresh: ${error.message}`,
+              true
+            );
+          });
+        }
+
+        approve.addEventListener('click', () => decide('confirmed'));
+        reject.addEventListener('click', () => decide('rejected'));
+
+        row.append(approve, reject, feedback);
+      }
+
+      container.append(row);
+    }
+  } catch (error) {
+    container.textContent = error.message;
+  }
 }
