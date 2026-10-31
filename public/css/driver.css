@@ -878,3 +878,6 @@ body[data-driver-page="vehicle-success"] {
     width: 100%;
   }
 }
+
+/* Guest-first browsing: keep the existing driver page visible without forcing login. */
+.guest-browse-note{margin:0 0 18px;padding:14px 18px;background:#f6edf8;border:1px solid #e4d1eb;border-radius:12px;color:#57266b;line-height:1.5}

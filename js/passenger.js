@@ -1,185 +1,397 @@
-const pickupInput = document.getElementById("pickup");
+'use strict';
 
-const rideDateInput = document.getElementById("rideDate");
+// ============================================
+// PUBLIC FIND A RIDE PAGE
+// ============================================
 
-const searchBtn = document.getElementById("searchBtn");
+// Both guests and signed-in users can browse rides.
+// GET /rides is public.
+// The database is the source of truth.
 
-const rideList = document.getElementById("rideList");
+const pickupInput = document.getElementById('pickup');
+const rideDateInput = document.getElementById('rideDate');
+const searchBtn = document.getElementById('searchBtn');
+const clearFiltersBtn = document.getElementById('clearFilters');
+const rideList = document.getElementById('rideList');
+const resultCount = document.getElementById('resultCount');
+const rideUpdateStatus = document.getElementById('rideUpdateStatus');
 
-const resultCount = document.getElementById("resultCount");
+const escapeHTML = SoRideStore.escape;
 
-function updatePickupOptions() {
-  const selected = pickupInput.value;
-  pickupInput.replaceChildren(new Option("Select pickup location", ""), ...SoRidePickupLocations.map(p=>new Option(p,p)));
-  pickupInput.value = selected;
+let publishedRides = [];
+let hasLoaded = false;
+let isRefreshing = false;
+
+
+// ============================================
+// PICKUP LOCATION OPTIONS
+// ============================================
+
+// Keep pickup locations consistent with
+// the Driver's Publish Ride form.
+
+for (const locationName of window.SoRidePickupLocations || []) {
+  pickupInput.add(new Option(locationName, locationName));
 }
-updatePickupOptions();
 
-/* =========================================
-   Search
-   ========================================= */
 
-searchBtn.addEventListener("click", () => searchRides().catch(e => { rideList.textContent=e.message; }));
+// ============================================
+// EMPTY STATE CARD
+// ============================================
 
-async function searchRides() {
-  const pickup = pickupInput.value.trim().toLowerCase();
+function emptyCard(icon, title, description) {
 
-  const date = rideDateInput.value;
+  rideList.innerHTML = `
+    <div class="empty-result">
 
-  if (!pickup || !date) {
-    resultCount.textContent = "0 rides found";
-
-    rideList.innerHTML = `
-      <div class="empty-result">
-
-        <div class="empty-icon">⚠️</div>
-
-        <h3>Please complete your search</h3>
-
-        <p>
-          Choose both a pickup location
-          and travel date.
-        </p>
-
+      <div class="empty-icon" aria-hidden="true">
+        ${icon}
       </div>
-    `;
+
+      <h3>${escapeHTML(title)}</h3>
+
+      <p>${escapeHTML(description)}</p>
+
+    </div>
+  `;
+
+}
+
+
+// ============================================
+// FORMAT RIDE DATE
+// ============================================
+
+function formatRideDate(dateString) {
+
+  // Backend provides YYYY-MM-DD in Bangkok time.
+
+  const date = new Date(`${dateString}T12:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
+  }
+
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  }).format(date);
+
+}
+
+
+// ============================================
+// RENDER AVAILABLE RIDES
+// ============================================
+
+function renderRides() {
+
+  const selectedPickup = pickupInput.value;
+  const selectedDate = rideDateInput.value;
+
+  // Apply optional filters.
+
+  const matches = publishedRides
+
+    .filter(ride =>
+      !selectedPickup ||
+      ride.pickup_location === selectedPickup
+    )
+
+    .filter(ride =>
+      !selectedDate ||
+      ride.trip_date === selectedDate
+    )
+
+    .sort((a, b) =>
+
+      `${a.trip_date}T${a.departure_time}`
+        .localeCompare(
+          `${b.trip_date}T${b.departure_time}`
+        )
+
+    );
+
+
+  // ==========================================
+  // UPDATE RESULT COUNT
+  // ==========================================
+
+  resultCount.textContent =
+    `${matches.length} ride${matches.length === 1 ? '' : 's'} found`;
+
+
+  // ==========================================
+  // NO AVAILABLE RIDES
+  // ==========================================
+
+  if (matches.length === 0) {
+
+    emptyCard(
+
+      // Car emoji: Unicode escape prevents encoding issues.
+      '\u{1F697}',
+
+      selectedPickup || selectedDate
+        ? 'No matching rides yet'
+        : 'No available rides yet',
+
+      selectedPickup || selectedDate
+
+        ? 'Try clearing the filters to see all published rides.'
+
+        : 'When an approved driver publishes an upcoming ride with available seats, it will appear here automatically.'
+
+    );
 
     return;
   }
 
-  sessionStorage.setItem("lastPickup", pickupInput.value);
-  sessionStorage.setItem("lastDate", date);
 
-  const results = (await SoRideStore.rides()).filter((ride) => {
-    const pickupMatches = ride.pickup_location.toLowerCase() === pickup;
+  // ==========================================
+  // DISPLAY PUBLISHED RIDES
+  // ==========================================
 
-    const dateMatches = ride.trip_date === date;
+  rideList.innerHTML = matches.map(ride => {
 
-    return pickupMatches && dateMatches;
-  });
+    const name = ride.driver_name || 'SIIT driver';
 
-  renderRides(results);
-}
+    const seats = Number(ride.available_seats);
 
-/* =========================================
-   Render Result Cards
-   ========================================= */
+    const rideId = encodeURIComponent(String(ride.id));
 
-function renderRides(rides) {
-  resultCount.textContent = `${rides.length} ride${rides.length !== 1 ? "s" : ""} found`;
+    return `
 
-  if (rides.length === 0) {
-    rideList.innerHTML = `
-      <div class="empty-result">
+      <article class="passenger-ride-card">
 
-        <div class="empty-icon">🚗</div>
+        <!-- DRIVER AVATAR -->
 
-        <h3>No rides found</h3>
+        <div class="driver-avatar" aria-hidden="true">
+          ${escapeHTML(name.charAt(0).toUpperCase())}
+        </div>
 
-        <p>
-          There are currently no rides from
-          this location on the selected date.
-          Try another date or pickup location.
-        </p>
 
-      </div>
+        <!-- RIDE INFORMATION -->
+
+        <div class="ride-content">
+
+          <h3>${escapeHTML(name)}</h3>
+
+          <p class="vehicle-name">
+            ${escapeHTML(ride.vehicle || 'Registered vehicle')}
+          </p>
+
+          <div class="route">
+            ${escapeHTML(ride.pickup_location)}
+            &rarr;
+            SIIT Bangkadi
+          </div>
+
+
+          <!-- DATE, TIME AND SEATS -->
+
+          <div class="ride-meta">
+
+            <span class="date-pill">
+              ${escapeHTML(formatRideDate(ride.trip_date))}
+            </span>
+
+            <span class="time-pill">
+              &#x25F7; ${escapeHTML(ride.departure_time)}
+            </span>
+
+            <span class="seat-pill">
+              ${seats} seat${seats === 1 ? '' : 's'} left
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <!-- PRICE AND VIEW TRIP -->
+
+        <div class="ride-actions">
+
+          <div class="price">
+            &#x0E3F;${escapeHTML(ride.price)}
+            <small>per seat</small>
+          </div>
+
+          <a
+            class="view-trip"
+            href="/trip-detail.html?id=${rideId}"
+          >
+            View Trip &rarr;
+          </a>
+
+        </div>
+
+      </article>
+
     `;
 
+  }).join('');
+
+}
+
+
+// ============================================
+// FETCH RIDES FROM BACKEND
+// ============================================
+
+async function refreshRides() {
+
+  // Prevent overlapping requests.
+  // Pause automatic refresh when tab is hidden.
+
+  if (isRefreshing || document.hidden) {
     return;
   }
 
-  rideList.innerHTML = [...rides]
-    .sort((a, b) => Number(a.available_seats === 0) - Number(b.available_seats === 0))
-    .map((ride) => {
-      const initial = ride.driver_name.charAt(0).toUpperCase();
-      const full = ride.available_seats === 0;
+  isRefreshing = true;
 
-      return `
-
-        <article class="passenger-ride-card${full ? " ride-full" : ""}">
+  rideUpdateStatus.textContent = 'Updating rides\u2026';
 
 
-          <div class="driver-avatar">
-            ${SoRideStore.escape(initial)}
-          </div>
+  try {
+
+    // Public API: no Google Login required.
+
+    publishedRides = await SoRideStore.rides();
+
+    hasLoaded = true;
+
+    // Update visible ride cards.
+    renderRides();
+
+    rideUpdateStatus.textContent =
+      'Updated just now \u00B7 refreshes automatically';
 
 
-          <div class="ride-content">
+  } catch (error) {
 
-            <h3>
-              ${SoRideStore.escape(ride.driver_name)}
-            </h3>
-
-            <p class="vehicle-name">
-              ${SoRideStore.escape(ride.vehicle)}
-            </p>
+    rideUpdateStatus.textContent =
+      'Could not update rides';
 
 
-            <div class="route">
-              ${SoRideStore.escape(ride.pickup_location)}
-              →
-              SIIT Bangkadi
-            </div>
+    // Show error if the first request fails.
+
+    if (!hasLoaded) {
+
+      resultCount.textContent = 'Rides unavailable';
+
+      emptyCard(
+
+        '\u26A0\uFE0F',
+
+        'Unable to load rides',
+
+        'Please check your connection and try Search Rides again.'
+
+      );
+
+    }
+
+    console.error(
+      'Failed to load public rides:',
+      error
+    );
 
 
-            <div class="ride-meta">
+  } finally {
 
-              <span class="time-pill">
-                ◷ ${SoRideStore.escape(ride.departure_time)}
-              </span>
+    isRefreshing = false;
 
-              <span class="seat-pill">
-                ${full ? "Full" : `${ride.available_seats} seat${ride.available_seats !== 1 ? "s" : ""} left`}
-              </span>
+  }
 
-            </div>
-
-          </div>
-
-
-          <div class="ride-actions">
-
-            <div class="price">
-
-              ฿${SoRideStore.escape(ride.price)}
-
-              <small>
-                per seat
-              </small>
-
-            </div>
-
-
-            ${full ? '<button class="view-trip" type="button" disabled>Full — no seats available</button>' : `<a
-              href="trip-detail.html?id=${SoRideStore.escape(ride.id)}"
-              class="view-trip"
-            >
-              View Trip →
-            </a>`}
-
-          </div>
-
-
-        </article>
-
-      `;
-    })
-    .join("");
 }
 
-/* =========================================
-   Restore Previous Search
-   ========================================= */
 
-const savedPickup = sessionStorage.getItem("lastPickup");
+// ============================================
+// PICKUP AND DATE FILTERS
+// ============================================
 
-const savedDate = sessionStorage.getItem("lastDate");
+// Apply filters immediately using fetched data.
 
-if (savedPickup && savedDate) {
-  pickupInput.value = savedPickup;
-  rideDateInput.value = savedDate;
+pickupInput.addEventListener('change', renderRides);
 
-  searchRides().catch(e => { rideList.textContent=e.message; });
-}
+rideDateInput.addEventListener('change', renderRides);
 
-window.addEventListener("storage", event => { if (event.key !== SoRideStore.key) return; updatePickupOptions(); if (pickupInput.value && rideDateInput.value) searchRides(); });
+
+// ============================================
+// SEARCH RIDES BUTTON
+// ============================================
+
+// Fetch fresh data in case a driver just
+// published a new ride.
+
+searchBtn.addEventListener('click', refreshRides);
+
+
+// ============================================
+// CLEAR FILTERS BUTTON
+// ============================================
+
+clearFiltersBtn.addEventListener('click', () => {
+
+  pickupInput.value = '';
+
+  rideDateInput.value = '';
+
+  if (hasLoaded) {
+    renderRides();
+  }
+
+  refreshRides();
+
+});
+
+
+// ============================================
+// INITIAL PAGE LOAD
+// ============================================
+
+// Automatically display all published rides
+// when the page opens.
+
+refreshRides();
+
+
+// ============================================
+// AUTO REFRESH EVERY 15 SECONDS
+// ============================================
+
+// Newly published rides become visible
+// without manually refreshing the page.
+
+const refreshTimer = setInterval(
+  refreshRides,
+  15000
+);
+
+
+// Stop polling when leaving the page.
+
+window.addEventListener('pagehide', () => {
+
+  clearInterval(refreshTimer);
+
+});
+
+
+// Refresh when the tab becomes visible again.
+
+document.addEventListener('visibilitychange', () => {
+
+  if (!document.hidden) {
+    refreshRides();
+  }
+
+});
+
+
+// Refresh when returning to the browser.
+
+window.addEventListener('focus', refreshRides);

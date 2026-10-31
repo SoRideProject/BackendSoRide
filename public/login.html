@@ -5,68 +5,455 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#6f2a84">
+
   <title>Sign in | SoRIDE</title>
+
+  <!-- Existing SoRIDE styles -->
   <link rel="stylesheet" href="/css/theme.css">
   <link rel="stylesheet" href="/css/shared-menu.css">
   <link rel="stylesheet" href="/css/login.css">
+
+  <!-- Authentication and navigation -->
   <script src="/js/auth.js"></script>
   <script src="/js/shared-menu.js" defer></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <!-- New Login / Sign Up UI styles -->
+  <style>
+    /* =====================================
+       LOGIN / SIGN UP BUTTONS
+    ===================================== */
+
+    .auth-tabs {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+
+      width: 100%;
+      padding: 5px;
+      margin-bottom: 24px;
+
+      background: #f5f0f7;
+      border: 1px solid #eee5f1;
+      border-radius: 14px;
+      box-sizing: border-box;
+    }
+
+    .auth-tab {
+      flex: 1;
+      padding: 13px 18px;
+
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+
+      color: #84758b;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+
+      cursor: pointer;
+      transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .auth-tab.is-active {
+      background: #6f2a84;
+      color: white;
+      box-shadow: 0 3px 10px rgba(111, 42, 132, 0.18);
+    }
+
+    .auth-tab:not(.is-active):hover {
+      background: #eae0ee;
+      color: #6f2a84;
+    }
+
+    .auth-tab:focus-visible {
+      outline: 3px solid #b681c8;
+      outline-offset: 3px;
+    }
+
+    .auth-tab:disabled {
+      cursor: wait;
+      opacity: 0.7;
+    }
+
+    /* =====================================
+       SIGN UP PHONE NUMBER
+    ===================================== */
+
+    #signupFields {
+      margin-bottom: 22px;
+    }
+
+    #signupFields[hidden] {
+      display: none;
+    }
+
+    #signupFields label {
+      display: block;
+      margin-bottom: 8px;
+
+      color: #34283a;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #signupPhone {
+      width: 100%;
+      padding: 13px 15px;
+
+      box-sizing: border-box;
+
+      border: 1px solid #e5dce9;
+      border-radius: 10px;
+
+      background: white;
+      color: #211b23;
+
+      font-family: inherit;
+      font-size: 14px;
+
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #signupPhone:focus {
+      border-color: #6f2a84;
+      box-shadow: 0 0 0 3px rgba(111, 42, 132, 0.08);
+    }
+
+    .signup-hint {
+      margin: 7px 0 0;
+
+      color: #928996;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    /* =====================================
+       GOOGLE LOGIN SECTION
+    ===================================== */
+
+    .auth-section-title {
+      margin: 0 0 14px;
+
+      text-align: center;
+      color: #827b84;
+
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .google-signin-area {
+      width: 100%;
+      min-height: 44px;
+    }
+
+    /* =====================================
+       RESPONSIVE
+    ===================================== */
+
+    @media (max-width: 480px) {
+      .auth-tab {
+        padding: 12px;
+        font-size: 13px;
+      }
+
+      .auth-tabs {
+        margin-bottom: 20px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .auth-tab,
+      #signupPhone {
+        transition: none;
+      }
+    }
+  </style>
 </head>
 
 <body class="login-page">
+
+  <!-- =====================================
+       HEADER
+  ===================================== -->
+
   <header class="login-topbar">
-    <a href="/index.html" class="login-brand" aria-label="SoRIDE home">SoRIDE<span class="brand-dot">.</span></a>
-    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">☰</button>
+
+    <a
+      href="/index.html"
+      class="login-brand"
+      aria-label="SoRIDE home"
+    >
+      SoRIDE<span class="brand-dot">.</span>
+    </a>
+
+    <button
+      class="menu-toggle"
+      id="menuToggle"
+      type="button"
+      aria-label="Open menu"
+    >
+      ☰
+    </button>
+
   </header>
+
   <div id="sharedMenuRoot"></div>
+
+  <!-- =====================================
+       MAIN CONTENT
+  ===================================== -->
+
   <main class="login-main">
-    <a class="login-back" href="/index.html"><span aria-hidden="true">←</span> Back to home</a>
-    <section class="login-shell" aria-labelledby="loginTitle">
+
+    <a class="login-back" href="/index.html">
+      <span aria-hidden="true">←</span>
+      Back to home
+    </a>
+
+    <section
+      class="login-shell"
+      aria-labelledby="loginTitle"
+    >
+
+      <!-- =================================
+           LEFT SIDE: ORIGINAL DESIGN
+      ================================= -->
+
       <div class="login-visual">
-        <div class="community-label"><span></span> MADE FOR THE SIIT COMMUNITY</div>
+
+        <div class="community-label">
+          <span></span>
+          MADE FOR THE SIIT COMMUNITY
+        </div>
+
         <div class="visual-heading">
-          <p class="visual-eyebrow">LESS DRIVING. MORE CONNECTING.</p>
-          <h2>A better ride.<br>A shared journey.</h2>
-          <p>Head to Bangkadi Campus together.<br>Share a seat, split the journey.</p>
+
+          <p class="visual-eyebrow">
+            LESS DRIVING. MORE CONNECTING.
+          </p>
+
+          <h2>
+            A better ride.<br>
+            A shared journey.
+          </h2>
+
+          <p>
+            Head to Bangkadi Campus together.<br>
+            Share a seat, split the journey.
+          </p>
+
         </div>
-        <div class="ride-illustration" aria-hidden="true">
+
+        <div
+          class="ride-illustration"
+          aria-hidden="true"
+        >
+
           <div class="route-line"></div>
-          <div class="route-origin"><span></span> SIIT COMMUNITY</div>
-          <img src="/images/home-car.png" alt="">
-          <div class="route-destination"><span>⌖</span> BANGKADI CAMPUS</div>
+
+          <div class="route-origin">
+            <span></span>
+            SIIT COMMUNITY
+          </div>
+
+          <img
+            src="/images/home-car.png"
+            alt=""
+          >
+
+          <div class="route-destination">
+            <span>⌖</span>
+            BANGKADI CAMPUS
+          </div>
+
         </div>
+
       </div>
+
+      <!-- =================================
+           RIGHT SIDE: LOGIN / SIGN UP
+      ================================= -->
+
       <div class="login-content">
+
         <div class="login-content-inner">
-          <span class="login-kicker">LET’S GET YOU THERE</span>
-          <h1 id="loginTitle">Welcome to<br>SoRIDE<span>.</span></h1>
-          <p class="login-description">Your next shared ride starts here. Sign in to book a seat or offer a ride.</p>
-          <label for="authMode">Account action</label>
-          <select id="authMode">
-            <option value="login">Login</option>
-            <option value="signup">Sign up</option>
-          </select>
+
+          <span class="login-kicker">
+            LET’S GET YOU THERE
+          </span>
+
+          <h1 id="loginTitle">
+            Welcome to<br>
+            SoRIDE<span>.</span>
+          </h1>
+
+          <p
+            class="login-description"
+            id="authDescription"
+          >
+            Your next shared ride starts here.
+            Sign in to book a seat or offer a ride.
+          </p>
+
+          <!-- =================================
+               LOGIN / SIGN UP BUTTONS
+          ================================= -->
+
+          <div
+            class="auth-tabs"
+            role="group"
+            aria-label="Account action"
+          >
+
+            <button
+              type="button"
+              class="auth-tab is-active"
+              data-mode="login"
+              aria-pressed="true"
+            >
+              Log In
+            </button>
+
+            <button
+              type="button"
+              class="auth-tab"
+              data-mode="signup"
+              aria-pressed="false"
+            >
+              Sign Up
+            </button>
+
+          </div>
+
+          <!-- Used by existing authentication logic -->
+          <input
+            type="hidden"
+            id="authMode"
+            value="login"
+          >
+
+          <!-- =================================
+               SIGN UP ONLY: PHONE NUMBER
+          ================================= -->
 
           <div id="signupFields" hidden>
-            <label for="signupPhone">Phone number</label>
-            <input id="signupPhone" type="tel" maxlength="10" autocomplete="tel" placeholder="0812345678">
-          </div>
-          <div class="google-signin-area">
-            <div id="googleButton" aria-label="Sign in with Google"></div>
-            <p id="googleStatus" class="google-loading" role="status">Loading Google sign-in…</p>
-          </div>
-          <p id="message" class="login-error" role="alert"></p>
-          <div class="login-divider"><span></span><span>JUST LOOKING AROUND?</span><span></span></div>
-          <a href="/index.html" class="guest-button">Continue as a guest <span aria-hidden="true">↗</span></a>
-          <p class="guest-description">Explore first. Sign in when you’re ready to ride.</p>
-        </div>
-      </div>
-    </section>
-    <footer class="login-page-footer"><span>SoRIDE · SIIT CARPOOL</span><span>A little less traffic. A little more
-        connection.</span></footer>
-  </main>
-  <script src="/js/login.js"></script>
-</body>
 
+            <label for="signupPhone">
+              Phone number
+            </label>
+
+            <input
+              id="signupPhone"
+              type="tel"
+              maxlength="10"
+              inputmode="numeric"
+              autocomplete="tel"
+              placeholder="0812345678"
+            >
+
+            <p class="signup-hint">
+              Your phone number will be used for
+              ride-related communication.
+            </p>
+
+          </div>
+
+          <!-- =================================
+               GOOGLE AUTHENTICATION
+          ================================= -->
+
+          <p
+            class="auth-section-title"
+            id="googleInstruction"
+          >
+            Continue with your SIIT Google account
+          </p>
+
+          <div class="google-signin-area">
+
+            <div
+              id="googleButton"
+              aria-label="Continue with Google"
+            ></div>
+
+            <p
+              id="googleStatus"
+              class="google-loading"
+              role="status"
+            >
+              Loading Google sign-in…
+            </p>
+
+          </div>
+
+          <!-- Authentication messages -->
+
+          <p
+            id="message"
+            class="login-error"
+            role="alert"
+          ></p>
+
+          <!-- =================================
+               GUEST BROWSING
+          ================================= -->
+
+          <div class="login-divider">
+
+            <span></span>
+
+            <span>
+              JUST LOOKING AROUND?
+            </span>
+
+            <span></span>
+
+          </div>
+
+          <a
+            href="/index.html"
+            class="guest-button"
+          >
+            Continue as a guest
+            <span aria-hidden="true">↗</span>
+          </a>
+
+          <p class="guest-description">
+            Explore first. Sign in when you're ready to ride.
+          </p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- =====================================
+         FOOTER
+    ===================================== -->
+
+    <footer class="login-page-footer">
+
+      <span>
+        SoRIDE · SIIT CARPOOL
+      </span>
+
+      <span>
+        A little less traffic. A little more connection.
+      </span>
+
+    </footer>
+
+  </main>
+
+  <!-- Existing authentication script -->
+  <script src="/js/login.js"></script>
+
+</body>
 </html>
