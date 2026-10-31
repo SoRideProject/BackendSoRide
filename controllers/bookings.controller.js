@@ -135,124 +135,38 @@ exports.setStatus = async (req, res) => {
     !['confirmed', 'rejected'].includes(status)
   ) {
     return res.status(400).json({
-      error: 'Provide a valid booking ID and confirmed or rejected status'
+      error: 'Provide a valid booking ID and status'
     });
   }
 
-  const connection = await pool.getConnection();
-
   try {
-    await connection.beginTransaction();
-
-    // Find the ride, then lock Ride before Booking.
-    const [lookup] = await connection.execute(
-      'SELECT ride_id FROM Booking WHERE booking_id = ?',
-      [bookingId]
+    await pool.execute(
+      'CALL sp_set_booking_status(?, ?, ?)',
+      [bookingId, req.studentId, status]
     );
 
-    if (!lookup.length) {
-      await connection.rollback();
-      return res.status(404).json({ error: 'Booking not found' });
-    }
-
-    const rideId = lookup[0].ride_id;
-
-    const [rides] = await connection.execute(
-      `SELECT driver_id, ride_status, available_seats,
-              departure_time > NOW() AS is_future
-       FROM Ride
-       WHERE ride_id = ?
-       FOR UPDATE`,
-      [rideId]
-    );
-
-    if (!rides.length) {
-      await connection.rollback();
-      return res.status(404).json({ error: 'Ride not found' });
-    }
-
-    const [owners] = await connection.execute(
-      `SELECT driver_id
-       FROM Driver
-       WHERE driver_id = ? AND student_id = ?`,
-      [rides[0].driver_id, req.studentId]
-    );
-
-    if (!owners.length) {
-      await connection.rollback();
-      return res.status(404).json({ error: 'Booking not found' });
-    }
-
-    const ride = rides[0];
-
-    if (ride.ride_status !== 'open' || !Number(ride.is_future)) {
-      await connection.rollback();
-      return res.status(409).json({
-        error: 'Ride is closed or has already departed'
-      });
-    }
-
-    const [bookings] = await connection.execute(
-      `SELECT passenger_id, booking_status
-       FROM Booking
-       WHERE booking_id = ?
-       FOR UPDATE`,
-      [bookingId]
-    );
-
-    if (!bookings.length || bookings[0].booking_status !== 'pending') {
-      await connection.rollback();
-      return res.status(409).json({
-        error: 'Only pending requests can be approved or rejected'
-      });
-    }
-
-    if (status === 'confirmed') {
-      // Recheck passenger eligibility when approving.
-      const [passengers] = await connection.execute(
-        `SELECT passenger_id
-         FROM Passenger
-         WHERE passenger_id = ? AND passenger_status = 'active'
-         FOR UPDATE`,
-        [bookings[0].passenger_id]
-      );
-
-      if (!passengers.length) {
-        await connection.rollback();
-        return res.status(409).json({
-          error: 'Passenger is no longer active'
-        });
-      }
-
-      if (Number(ride.available_seats) < 1) {
-        await connection.rollback();
-        return res.status(409).json({ error: 'Ride is full' });
-      }
-
-      await connection.execute(
-        `UPDATE Ride
-         SET available_seats = available_seats - 1
-         WHERE ride_id = ?`,
-        [rideId]
-      );
-    }
-
-    await connection.execute(
-      'UPDATE Booking SET booking_status = ? WHERE booking_id = ?',
-      [status, bookingId]
-    );
-
-    await connection.commit();
-
-    res.json({
+    return res.json({
       booking_id: bookingId,
       booking_status: status
     });
   } catch (err) {
-    await connection.rollback();
+    const messages = {
+      INVALID_INPUT: [400, 'Invalid booking details'],
+      BOOKING_NOT_FOUND: [404, 'Booking not found'],
+      BOOKING_NOT_PENDING: [409, 'Only pending requests can be processed'],
+      RIDE_UNAVAILABLE: [409, 'Ride is full, closed, or has departed'],
+      PASSENGER_INACTIVE: [409, 'Passenger is no longer active'],
+      SEAT_COUNT_INCONSISTENT: [409, 'Seat count is inconsistent']
+    };
+
+    const mapped =
+      err.sqlState === '45000' ? messages[err.sqlMessage] : null;
+
+    if (mapped) {
+      return res.status(mapped[0]).json({ error: mapped[1] });
+    }
+
     throw err;
-  } finally {
-    connection.release();
   }
 };
 
@@ -401,22 +315,6 @@ exports.cancel = async (req, res) => {
       });
     }
 
-    if (previousStatus === 'confirmed') {
-      const [updated] = await connection.execute(
-        `UPDATE Ride
-         SET available_seats = available_seats + 1
-         WHERE ride_id = ? AND available_seats < offered_seats`,
-        [rideId]
-      );
-
-      if (!updated.affectedRows) {
-        await connection.rollback();
-        return res.status(409).json({
-          error: 'Seat count is inconsistent. Please contact the administrator.'
-        });
-      }
-    }
-
     await connection.execute(
       `UPDATE Booking
        SET booking_status = 'cancelled'
@@ -430,10 +328,19 @@ exports.cancel = async (req, res) => {
       cancelled: true,
       booking_status: 'cancelled'
     });
-  } catch (err) {
-    await connection.rollback();
-    throw err;
-  } finally {
-    connection.release();
+  }  catch (err) {
+  await connection.rollback();
+
+  if (
+    err.sqlState === '45000' &&
+    err.sqlMessage === 'SEAT_COUNT_INCONSISTENT'
+  ) {
+    return res.status(409).json({
+      error: 'Seat count is inconsistent. Please contact the administrator.'
+    });
   }
-};
+
+  throw err;
+} finally {
+  connection.release();
+}};
