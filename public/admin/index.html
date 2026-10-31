@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>System Overview | SoRIDE</title>
+
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared-menu.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+
+
+<body data-admin-page="overview">
+
+  <!-- TOP BAR -->
+
+  <header class="admin-topbar">
+
+    <a href="../index.html" class="admin-brand">
+      SoRIDE
+    </a>
+
+    <div class="admin-topbar-actions">
+
+      <span class="admin-chip">
+        ADMIN
+      </span>
+
+      <button
+        id="adminMenuButton"
+        class="admin-menu-button"
+        type="button"
+        aria-label="Open admin menu"
+      >
+        ☰
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- DRAWER -->
+  <div id="adminMenuRoot"></div>
+
+
+  <!-- MAIN -->
+
+  <main class="container admin-page">
+
+    <section class="admin-heading">
+
+      <div>
+
+        <p class="admin-label">
+          ADMIN
+        </p>
+
+        <h1>
+          System Overview
+        </h1>
+
+        <p class="admin-subtitle">
+          Monitor students, trips and booking activity across SoRIDE.
+        </p>
+
+      </div>
+
+      <div class="workspace-badge">
+
+        <span></span>
+
+        Admin workspace
+
+      </div>
+
+    </section>
+
+
+    <!-- TABS -->
+
+    <div id="adminTabsRoot"></div>
+
+
+    <!-- HERO -->
+
+    <section class="overview-hero">
+
+      <div class="hero-content">
+
+        <p>
+          SYSTEM STATUS
+        </p>
+
+        <h2>
+          Everything in one place.
+        </h2>
+
+        <span>
+          Keep track of students travelling to Bangkadi,
+          active rides and passenger booking requests.
+        </span>
+
+      </div>
+
+
+      <div class="hero-art">
+
+        <div class="hero-ring ring-one"></div>
+        <div class="hero-ring ring-two"></div>
+
+        <svg
+          class="hero-route"
+          viewBox="0 0 400 160"
+          aria-hidden="true"
+        >
+          <path
+            d="M15 125 C110 15, 235 20, 382 115"
+          ></path>
+
+          <circle cx="28" cy="112" r="8"></circle>
+          <circle cx="371" cy="108" r="8"></circle>
+        </svg>
+
+      </div>
+
+    </section>
+
+
+    <!-- STATS -->
+
+    <section class="admin-stat-grid">
+
+      <article class="admin-stat dark">
+
+        <div class="stat-title-row">
+
+          <span>
+            TOTAL STUDENTS
+          </span>
+
+          <div class="stat-symbol">
+            ◎
+          </div>
+
+        </div>
+
+        <strong id="studentCount">
+          0
+        </strong>
+
+        <p>
+          Registered profiles
+        </p>
+
+      </article>
+
+
+      <article class="admin-stat purple">
+
+        <div class="stat-title-row">
+
+          <span>
+            ACTIVE TRIPS
+          </span>
+
+          <div class="stat-symbol">
+            ↗
+          </div>
+
+        </div>
+
+        <strong id="activeTripCount">
+          0
+        </strong>
+
+        <p>
+          Published rides
+        </p>
+
+      </article>
+
+
+      <article class="admin-stat">
+
+        <div class="stat-title-row">
+
+          <span>
+            TOTAL BOOKINGS
+          </span>
+
+          <div class="stat-symbol purple-symbol">
+            ▣
+          </div>
+
+        </div>
+
+        <strong id="bookingCount">
+          0
+        </strong>
+
+        <p>
+          Passenger requests
+        </p>
+
+      </article>
+
+
+      <article class="admin-stat">
+
+        <div class="stat-title-row">
+
+          <span>
+            CONFIRMED
+          </span>
+
+          <div class="stat-symbol success-symbol">
+            ✓
+          </div>
+
+        </div>
+
+        <strong id="confirmedCount">
+          0
+        </strong>
+
+        <p>
+          Accepted bookings
+        </p>
+
+      </article>
+
+    </section>
+
+
+    <!-- DASHBOARD -->
+
+    <section class="dashboard-grid">
+
+      <!-- BOOKING ACTIVITY -->
+
+      <article class="admin-panel">
+
+        <div class="panel-heading">
+
+          <div>
+
+            <p class="panel-label">
+              ACTIVITY
+            </p>
+
+            <h2>
+              Booking Activity
+            </h2>
+
+            <span>
+              Requests received across recent rides.
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div
+          id="bookingChart"
+          class="booking-chart"
+        ></div>
+
+      </article>
+
+
+      <!-- VERIFICATION -->
+
+      <article class="admin-panel">
+
+        <div class="panel-heading">
+
+          <div>
+
+            <p class="panel-label">
+              STUDENTS
+            </p>
+
+            <h2>
+              Verification
+            </h2>
+
+            <span>
+              Student account status.
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div
+          id="verificationSummary"
+          class="verification-summary"
+        ></div>
+
+
+        <a
+          href="student-verification.html"
+          class="admin-primary-link"
+        >
+          Review Student Profiles
+          <span>→</span>
+        </a>
+
+      </article>
+
+    </section>
+
+
+    <!-- RECENT REQUESTS -->
+
+    <section class="admin-panel recent-panel">
+
+      <div class="panel-heading">
+
+        <div>
+
+          <p class="panel-label">
+            BOOKINGS
+          </p>
+
+          <h2>
+            Recent Requests
+          </h2>
+
+          <span>
+            Latest passenger booking activity.
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <div
+        id="recentBookings"
+        class="recent-bookings"
+      ></div>
+
+    </section>
+
+  </main>
+
+
+  <script src="../js/ride-store.js"></script>
+  <script src="admin.js"></script>
+
+<p style="padding:20px;color:#6d1f7c">Prototype: this dashboard edits browser demo data only. Google identities and server authorization cannot be changed here. <a href="/index.html">Home</a></p></body>
+
+</html>

@@ -1,0 +1,191 @@
+:root {
+  --purple: #68227a;
+  --dark-purple: #19052f;
+
+  --white: #ffffff;
+  --cream: #f8f5f1;
+
+  --black: #111111;
+  --gray: #686868;
+
+  --border: #ddd5df;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background: var(--cream);
+  color: var(--black);
+}
+
+/* NAVBAR */
+
+.navbar {
+  height: 75px;
+  padding: 0 7%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border-bottom: 1px solid #eeeeee;
+}
+
+.logo {
+  font-size: 28px;
+  font-weight: 800;
+}
+
+nav {
+  display: flex;
+  gap: 35px;
+}
+
+nav a {
+  text-decoration: none;
+  color: var(--black);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+nav a:hover {
+  color: var(--purple);
+}
+
+/* MAIN */
+
+main {
+  width: 86%;
+  max-width: 1200px;
+  margin: 45px auto;
+}
+
+/* HERO */
+
+.hero {
+  min-height: 390px;
+  padding: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--purple);
+  border-radius: 28px;
+  color: white;
+}
+
+.hero-text {
+  max-width: 600px;
+}
+
+.eyebrow {
+  margin: 0 0 15px;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.hero h1 {
+  margin: 0;
+  font-size: 64px;
+  line-height: 1;
+}
+
+.subtitle {
+  margin-top: 22px;
+  max-width: 470px;
+  line-height: 1.6;
+  opacity: 0.8;
+}
+
+.hero-car {
+  font-size: 150px;
+}
+
+/* ACTION CARDS */
+
+.actions {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+
+.action-card {
+  min-height: 150px;
+  padding: 30px;
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  background: white;
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  text-decoration: none;
+  color: var(--black);
+  transition: 0.2s;
+}
+
+.action-card:hover {
+  border-color: var(--purple);
+  transform: translateY(-3px);
+}
+
+.action-icon {
+  width: 65px;
+  height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--purple);
+  color: white;
+  border-radius: 18px;
+  font-size: 28px;
+}
+
+.action-card h2 {
+  margin: 0 0 8px;
+  color: var(--purple);
+}
+
+.action-card p {
+  margin: 0;
+  color: var(--gray);
+}
+
+.arrow {
+  margin-left: auto;
+  font-size: 30px;
+  color: var(--purple);
+}
+
+/* MOBILE */
+
+@media (max-width: 750px) {
+  nav {
+    display: none;
+  }
+
+  main {
+    width: 92%;
+    margin-top: 20px;
+  }
+
+  .hero {
+    padding: 35px;
+    min-height: 330px;
+  }
+
+  .hero h1 {
+    font-size: 42px;
+  }
+
+  .hero-car {
+    font-size: 75px;
+  }
+
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

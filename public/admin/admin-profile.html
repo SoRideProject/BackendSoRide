@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>Admin Profile | SoRIDE</title>
+
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared-menu.css" />
+  <link rel="stylesheet" href="admin.css" />
+  
+
+</head>
+
+
+<body data-admin-page="profile">
+
+
+  <header class="admin-topbar">
+
+    <a href="../index.html" class="admin-brand">
+      SoRIDE
+    </a>
+
+
+    <div class="admin-topbar-actions">
+
+      <span class="admin-chip">
+        ADMIN
+      </span>
+
+      <button
+        id="adminMenuButton"
+        class="admin-menu-button"
+        type="button"
+        aria-label="Open admin menu"
+      >
+        ☰
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <div id="adminMenuRoot"></div>
+
+
+  <main class="container admin-page">
+
+
+    <section class="admin-heading">
+
+      <div>
+
+        <p class="admin-label">
+          ADMIN
+        </p>
+
+        <h1>
+          Admin Profile
+        </h1>
+
+        <p class="admin-subtitle">
+          Administrator access and account information.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <div id="adminTabsRoot"></div>
+
+
+    <!-- PROFILE HERO -->
+
+    <section class="admin-profile-hero">
+
+      <div class="admin-profile-avatar">
+        A
+      </div>
+
+
+      <div class="admin-profile-main">
+
+        <p>
+          SYSTEM ADMINISTRATOR
+        </p>
+
+        <h2>
+          SoRIDE Admin
+        </h2>
+
+        <span>
+          Sirindhorn International Institute of Technology
+        </span>
+
+      </div>
+
+
+      <span class="full-access-badge">
+        FULL ACCESS
+      </span>
+
+    </section>
+
+
+    <!-- ACCOUNT INFO -->
+
+    <section class="profile-content-grid">
+
+
+      <article class="admin-panel">
+
+        <div class="panel-heading">
+
+          <div>
+
+            <p class="panel-label">
+              ACCOUNT
+            </p>
+
+            <h2>
+              Administrator Access
+            </h2>
+
+            <span>
+              Access information for this admin account.
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div class="admin-info-grid">
+
+
+          <div class="admin-info-item">
+
+            <span>
+              ROLE
+            </span>
+
+            <strong>
+              Administrator
+            </strong>
+
+          </div>
+
+
+          <div class="admin-info-item">
+
+            <span>
+              ACCESS LEVEL
+            </span>
+
+            <strong>
+              Full System Access
+            </strong>
+
+          </div>
+
+
+          <div class="admin-info-item">
+
+            <span>
+              STUDENT VERIFICATION
+            </span>
+
+            <strong class="enabled-text">
+              ● Enabled
+            </strong>
+
+          </div>
+
+
+          <div class="admin-info-item">
+
+            <span>
+              TRIP MONITORING
+            </span>
+
+            <strong class="enabled-text">
+              ● Enabled
+            </strong>
+
+          </div>
+
+
+        </div>
+
+      </article>
+
+
+      <aside class="admin-panel">
+
+        <div class="panel-heading">
+
+          <div>
+
+            <p class="panel-label">
+              LOGIN
+            </p>
+
+            <h2>
+              Authentication
+            </h2>
+
+          </div>
+
+        </div>
+
+
+        <div class="auth-card">
+
+          <div class="auth-icon">
+            G
+          </div>
+
+          <div>
+
+            <strong>
+              Google Sign-In
+            </strong>
+
+            <p>
+              Admin access will be determined by
+              the user's role stored in the database.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <div class="admin-demo-note">
+
+          <strong>
+            Frontend Demo
+          </strong>
+
+          <p>
+            Authentication and role checking will be
+            connected to the backend later.
+          </p>
+
+        </div>
+
+      </aside>
+
+
+    </section>
+
+
+  </main>
+
+
+  <script src="../js/ride-store.js"></script>
+  <script src="admin.js"></script>
+
+<p style="padding:20px;color:#6d1f7c">Prototype: this dashboard edits browser demo data only. Google identities and server authorization cannot be changed here. <a href="/index.html">Home</a></p></body>
+
+</html>

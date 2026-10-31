@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>Trip Monitoring | SoRIDE</title>
+
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared-menu.css" />
+  <link rel="stylesheet" href="admin.css" />
+
+</head>
+
+
+<body data-admin-page="trips">
+
+
+  <header class="admin-topbar">
+
+    <a href="../index.html" class="admin-brand">
+      SoRIDE
+    </a>
+
+
+    <div class="admin-topbar-actions">
+
+      <span class="admin-chip">
+        ADMIN
+      </span>
+
+      <button
+        id="adminMenuButton"
+        class="admin-menu-button"
+        type="button"
+        aria-label="Open admin menu"
+      >
+        ☰
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <div id="adminMenuRoot"></div>
+
+
+  <main class="container admin-page">
+
+
+    <section class="admin-heading">
+
+      <div>
+
+        <p class="admin-label">
+          ADMIN
+        </p>
+
+        <h1>
+          Trip Monitoring
+        </h1>
+
+        <p class="admin-subtitle">
+          Monitor rides published by SoRIDE drivers.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <div id="adminTabsRoot"></div>
+
+
+    <!-- TOOLBAR -->
+
+    <section class="admin-toolbar">
+
+      <div class="filter-group">
+
+        <button
+          class="trip-filter active"
+          data-status="All"
+          type="button"
+        >
+          All
+        </button>
+
+        <button
+          class="trip-filter"
+          data-status="published"
+          type="button"
+        >
+          Upcoming
+        </button>
+
+        <button
+          class="trip-filter"
+          data-status="completed"
+          type="button"
+        >
+          Completed
+        </button>
+
+        <button
+          class="trip-filter"
+          data-status="cancelled"
+          type="button"
+        >
+          Cancelled
+        </button>
+
+      </div>
+
+
+      <label class="admin-search">
+
+        <span>
+          ⌕
+        </span>
+
+        <input
+          id="tripSearch"
+          type="search"
+          placeholder="Search pickup, driver or date"
+        />
+
+      </label>
+
+    </section>
+
+
+    <!-- SUMMARY -->
+
+    <section
+      class="trip-summary-grid"
+      id="tripSummary"
+    ></section>
+
+
+    <!-- TRIP LIST -->
+
+    <section class="admin-panel">
+
+      <div class="panel-heading">
+
+        <div>
+
+          <p class="panel-label">
+            RIDES
+          </p>
+
+          <h2>
+            All Trips
+          </h2>
+
+          <span>
+            Current activity across the SoRIDE network.
+          </span>
+
+        </div>
+
+
+        <span
+          class="result-count"
+          id="tripResultCount"
+        >
+          0 trips
+        </span>
+
+      </div>
+
+
+      <div
+        id="tripList"
+        class="trip-list"
+      ></div>
+
+    </section>
+
+
+  </main>
+
+
+  <script src="../js/ride-store.js"></script>
+  <script src="admin.js"></script>
+
+<p style="padding:20px;color:#6d1f7c">Prototype: this dashboard edits browser demo data only. Google identities and server authorization cannot be changed here. <a href="/index.html">Home</a></p></body>
+
+</html>

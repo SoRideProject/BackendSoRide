@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6f2a84">
+  <title>Sign in | SoRIDE</title>
+  <link rel="stylesheet" href="/css/theme.css">
+  <link rel="stylesheet" href="/css/shared-menu.css">
+  <link rel="stylesheet" href="/css/login.css">
+  <script src="/js/session.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/shared-menu.js" defer></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body class="login-page">
+  <header class="login-topbar">
+    <a href="/index.html" class="login-brand" aria-label="SoRIDE home">SoRIDE<span class="brand-dot">.</span></a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="Open menu">☰</button>
+  </header>
+  <div id="sharedMenuRoot"></div>
+  <main class="login-main">
+    <a class="login-back" href="/index.html"><span aria-hidden="true">←</span> Back to home</a>
+    <section class="login-shell" aria-labelledby="loginTitle">
+      <div class="login-visual">
+        <div class="community-label"><span></span> MADE FOR THE SIIT COMMUNITY</div>
+        <div class="visual-heading"><p class="visual-eyebrow">LESS DRIVING. MORE CONNECTING.</p><h2>A better ride.<br>A shared journey.</h2><p>Head to Bangkadi Campus together.<br>Share a seat, split the journey.</p></div>
+        <div class="ride-illustration" aria-hidden="true">
+          <div class="route-line"></div><div class="route-origin"><span></span> SIIT COMMUNITY</div>
+          <img src="/images/home-car.png" alt="">
+          <div class="route-destination"><span>⌖</span> BANGKADI CAMPUS</div>
+        </div>
+      </div>
+      <div class="login-content">
+        <div class="login-content-inner">
+          <span class="login-kicker">LET’S GET YOU THERE</span>
+          <h1 id="loginTitle">Welcome to<br>SoRIDE<span>.</span></h1>
+          <p class="login-description">Your next shared ride starts here. Sign in to book a seat or offer a ride.</p>
+          <div class="google-signin-area">
+            <div id="googleButton" aria-label="Sign in with Google"></div>
+            <p id="googleStatus" class="google-loading" role="status">Loading Google sign-in…</p>
+          </div>
+          <p id="message" class="login-error" role="alert"></p>
+          <div class="login-divider"><span></span><span>JUST LOOKING AROUND?</span><span></span></div>
+          <a href="/index.html" class="guest-button">Continue as a guest <span aria-hidden="true">↗</span></a>
+          <p class="guest-description">Explore first. Sign in when you’re ready to ride.</p>
+        </div>
+      </div>
+    </section>
+    <footer class="login-page-footer"><span>SoRIDE · SIIT CARPOOL</span><span>A little less traffic. A little more connection.</span></footer>
+  </main>
+  <script src="/js/login.js"></script>
+</body>
+</html>

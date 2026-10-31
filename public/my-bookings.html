@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>My Bookings | SoRIDE</title>
+
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/passenger.css" />
+    <link rel="stylesheet" href="css/shared-menu.css" />
+  <link rel="stylesheet" href="/css/auth.css">
+<script src="/js/pickup-locations.js"></script><script src="/js/session.js"></script><script src="/js/auth.js"></script>
+</head>
+
+  <body data-page="my-bookings">
+    <!-- SHARED TOP BAR -->
+    <header class="topbar">
+      <a href="index.html" class="brand"> SoRIDE </a>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+        ☰
+      </button>
+    </header>
+
+    <div id="sharedMenuRoot"></div>
+
+    <!-- MAIN -->
+    <main class="container page">
+      <section class="booking-page-header">
+        <div>
+          <p class="page-label">PASSENGER</p>
+
+          <h1>My Bookings</h1>
+
+          <p>Track your ride requests and upcoming trips.</p>
+        </div>
+      </section>
+
+      <!-- FILTER TABS -->
+      <section class="booking-tabs">
+        <button class="booking-tab active" data-status="All">
+          All
+          <span id="allCount">0</span>
+        </button>
+
+        <button class="booking-tab" data-status="Pending">
+          Pending
+          <span id="pendingCount">0</span>
+        </button>
+
+        <button class="booking-tab" data-status="Confirmed">
+          Confirmed
+          <span id="confirmedCount">0</span>
+        </button>
+
+        <button class="booking-tab" data-status="Cancelled">
+          Cancelled
+          <span id="cancelledCount">0</span>
+        </button>
+        <button class="booking-tab" data-status="Rejected">
+          Rejected
+          <span id="rejectedCount">0</span>
+        </button>
+      </section>
+
+      <!-- BOOKINGS -->
+      <section id="bookingList" class="booking-grid">
+        <!-- JS renders cards here -->
+      </section>
+    </main>
+
+    <script src="js/ride-store.js"></script>
+    <script src="js/my-bookings.js"></script>
+    <script src="js/shared-menu.js"></script>
+  </body>
+</html>

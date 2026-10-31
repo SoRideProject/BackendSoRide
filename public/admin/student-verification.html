@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  />
+
+  <title>Student Verification | SoRIDE</title>
+
+  <link rel="stylesheet" href="../css/theme.css" />
+  <link rel="stylesheet" href="../css/shared-menu.css" />
+  <link rel="stylesheet" href="admin.css" />
+
+</head>
+
+
+<body data-admin-page="students">
+
+
+  <header class="admin-topbar">
+
+    <a href="../index.html" class="admin-brand">
+      SoRIDE
+    </a>
+
+
+    <div class="admin-topbar-actions">
+
+      <span class="admin-chip">
+        ADMIN
+      </span>
+
+      <button
+        id="adminMenuButton"
+        class="admin-menu-button"
+        type="button"
+        aria-label="Open admin menu"
+      >
+        ☰
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <div id="adminMenuRoot"></div>
+
+
+  <main class="container admin-page">
+
+
+    <section class="admin-heading">
+
+      <div>
+
+        <p class="admin-label">
+          ADMIN
+        </p>
+
+        <h1>
+          Student Verification
+        </h1>
+
+        <p class="admin-subtitle">
+          Review SIIT student profiles before granting verified status.
+        </p>
+
+      </div>
+
+    </section>
+
+
+    <div id="adminTabsRoot"></div>
+
+
+    <!-- TOOLBAR -->
+
+    <section class="admin-toolbar">
+
+      <div class="filter-group">
+
+        <button
+          class="student-filter active"
+          data-status="All"
+          type="button"
+        >
+          All
+        </button>
+
+        <button
+          class="student-filter"
+          data-status="Pending"
+          type="button"
+        >
+          Pending
+        </button>
+
+        <button
+          class="student-filter"
+          data-status="Verified"
+          type="button"
+        >
+          Verified
+        </button>
+
+        <button
+          class="student-filter"
+          data-status="Rejected"
+          type="button"
+        >
+          Rejected
+        </button>
+
+      </div>
+
+
+      <label class="admin-search">
+
+        <span>
+          ⌕
+        </span>
+
+        <input
+          id="studentSearch"
+          type="search"
+          placeholder="Search name, student ID or email"
+        />
+
+      </label>
+
+    </section>
+
+
+    <!-- MAIN -->
+
+    <section class="verification-layout">
+
+
+      <section class="admin-panel student-panel">
+
+        <div class="panel-heading">
+
+          <div>
+
+            <p class="panel-label">
+              STUDENTS
+            </p>
+
+            <h2>
+              Verification Queue
+            </h2>
+
+            <span>
+              Select a student to review their information.
+            </span>
+
+          </div>
+
+          <span
+            class="result-count"
+            id="studentResultCount"
+          >
+            0 students
+          </span>
+
+        </div>
+
+
+        <div
+          id="studentList"
+          class="student-list"
+        ></div>
+
+      </section>
+
+
+      <!-- DETAIL -->
+
+      <aside
+        class="student-review-panel"
+        id="studentReviewPanel"
+      >
+
+        <div class="review-empty">
+
+          <div class="review-empty-icon">
+            ◎
+          </div>
+
+          <h3>
+            Select a student
+          </h3>
+
+          <p>
+            Student information and verification actions
+            will appear here.
+          </p>
+
+        </div>
+
+      </aside>
+
+
+    </section>
+
+  </main>
+
+
+  <script src="../js/ride-store.js"></script>
+  <script src="admin.js"></script>
+
+<p style="padding:20px;color:#6d1f7c">Prototype: this dashboard edits browser demo data only. Google identities and server authorization cannot be changed here. <a href="/index.html">Home</a></p></body>
+
+</html>

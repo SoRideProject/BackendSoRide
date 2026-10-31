@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Find a Ride | SoRIDE</title>
+
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/passenger.css" />
+    <link rel="stylesheet" href="css/shared-menu.css" />
+  <link rel="stylesheet" href="/css/auth.css">
+<script src="/js/pickup-locations.js"></script><script src="/js/session.js"></script><script src="/js/auth.js"></script>
+</head>
+
+  <body data-page="find-ride">
+    <header class="topbar">
+      <a href="index.html" class="brand"> SoRIDE </a>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+        ☰
+      </button>
+    </header>
+
+    <div id="sharedMenuRoot"></div>
+
+    <main class="container page">
+      <section class="find-header">
+        <div>
+          <p class="page-label">PASSENGER</p>
+          <h1>Find a Ride</h1>
+          <p class="find-subtitle">
+            Search for available rides to SIIT Bangkadi Campus.
+          </p>
+        </div>
+      </section>
+
+      <section class="search-section">
+        <div class="search-title">
+          <h2>Where are you travelling from?</h2>
+          <p>Choose your pickup location and travel date.</p>
+        </div>
+
+        <div class="search-form">
+          <div class="search-field pickup-field">
+            <label for="pickup">Pickup Location</label>
+
+            <div class="field-input">
+              <span class="field-icon">⌖</span>
+
+              <select id="pickup"><option value="">Select pickup location</option></select>
+            </div>
+          </div>
+
+          <div class="search-field destination-field">
+            <label for="destination">Destination</label>
+
+            <div class="field-input fixed-field">
+              <span class="field-icon">⌖</span>
+
+              <input
+                type="text"
+                id="destination"
+                value="SIIT Bangkadi Campus"
+                readonly
+              />
+            </div>
+          </div>
+
+          <div class="search-field date-field">
+            <label for="rideDate">Travel Date</label>
+
+            <div class="field-input">
+              <input type="date" id="rideDate" />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-primary search-button"
+            id="searchBtn"
+          >
+            Search Rides
+          </button>
+        </div>
+      </section>
+
+      <section class="results-section">
+        <div class="results-heading">
+          <div>
+            <h2>Available Rides</h2>
+            <p>Choose a ride that fits your schedule.</p>
+          </div>
+
+          <span id="resultCount">0 rides found</span>
+        </div>
+
+        <div id="rideList" class="ride-grid">
+          <div class="empty-result">
+            <div class="empty-icon">🚗</div>
+
+            <h3>Ready to find your ride?</h3>
+
+            <p>
+              Select a pickup location and travel date, then press Search Rides.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="js/ride-store.js"></script>
+    <script src="js/passenger.js"></script>
+    <script src="js/shared-menu.js"></script>
+  </body>
+</html>

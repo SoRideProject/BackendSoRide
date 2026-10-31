@@ -1,227 +1,577 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SoRIDE | Home</title>
+    <link rel="stylesheet" href="css/theme.css" />
+    <link rel="stylesheet" href="css/shared-menu.css" />
+    <style>
+      /* =========================================
+       HOME PAGE
+       ========================================= */
+      body {
+        margin: 0;
+        background: var(--cream);
+      }
 
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SoRIDE | SIIT Carpool</title>
-  <link rel="stylesheet" href="/style.css">
+      /* =========================================
+       HERO
+       ========================================= */
+
+      .home-hero {
+        width: 100%;
+        height: 520px;
+        border-radius: 0 0 28px 28px;
+        position: relative;
+        overflow: hidden;
+        background:
+          radial-gradient(
+            circle at 76% 42%,
+            rgba(255, 177, 217, 0.55) 0,
+            rgba(190, 80, 196, 0.3) 18%,
+            transparent 38%
+          ),
+          linear-gradient(
+            115deg,
+            #43105c 0%,
+            #642276 42%,
+            #963baa 72%,
+            #b85cb7 100%
+          );
+        color: white;
+      }
+
+      .home-hero-inner {
+        width: 88%;
+        max-width: 1200px;
+        height: 100%;
+        margin: 0 auto;
+        position: relative;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+      }
+
+      /* =========================================
+       HERO TEXT
+       ========================================= */
+
+      .home-hero-content {
+        width: 53%;
+        position: relative;
+        z-index: 10;
+      }
+
+      .home-label {
+        margin: 0 0 18px;
+        color: #e7cdeb;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+
+      .home-hero h1 {
+        margin: 0;
+        color: white;
+        font-size: 76px;
+        line-height: 0.98;
+        letter-spacing: -3px;
+      }
+
+      .home-description {
+        max-width: 540px;
+        margin: 26px 0 0;
+        color: #f0e5f2;
+        font-size: 17px;
+        line-height: 1.55;
+      }
+
+      /* =========================================
+       SUN / LIGHT
+       ========================================= */
+
+      .hero-sun {
+        width: 210px;
+        height: 210px;
+        position: absolute;
+        right: 225px;
+        top: 105px;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(255, 220, 196, 0.95) 0%,
+          rgba(255, 173, 195, 0.65) 36%,
+          rgba(255, 173, 195, 0.15) 68%,
+          transparent 72%
+        );
+
+        filter: blur(1px);
+
+        z-index: 1;
+      }
+
+      /* =========================================
+       CLOUDS
+       ========================================= */
+
+      .cloud {
+        position: absolute;
+        height: 38px;
+        background: rgba(255, 220, 241, 0.38);
+        border-radius: 999px;
+        z-index: 2;
+      }
+
+      .cloud::before,
+      .cloud::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        background: inherit;
+        border-radius: 50%;
+      }
+
+      .cloud::before {
+        width: 55px;
+        height: 55px;
+        left: 22px;
+      }
+
+      .cloud::after {
+        width: 72px;
+        height: 72px;
+        right: 18px;
+      }
+
+      .cloud-one {
+        width: 155px;
+        right: 80px;
+        top: 75px;
+      }
+
+      .cloud-two {
+        width: 115px;
+        right: 500px;
+        top: 115px;
+        transform: scale(0.72);
+        opacity: 0.65;
+      }
+
+      /* =========================================
+       CAMPUS BUILDINGS
+       ========================================= */
+
+      .campus {
+        position: absolute;
+        right: 0;
+        bottom: 110px;
+        width: 420px;
+        height: 180px;
+        z-index: 2;
+        opacity: 0.65;
+      }
+
+      .campus-main {
+        width: 210px;
+        height: 145px;
+        position: absolute;
+        right: 20px;
+        bottom: 0;
+        background: linear-gradient(to bottom, #edc5ef, #b67cbd);
+        clip-path: polygon(10% 12%, 100% 0, 100% 100%, 0 100%, 0 26%);
+      }
+
+      .campus-main::before {
+        content: "SIIT";
+        position: absolute;
+        top: 32px;
+        right: 42px;
+        color: #713285;
+        font-size: 30px;
+        font-weight: 900;
+      }
+
+      .campus-side {
+        width: 180px;
+        height: 100px;
+        position: absolute;
+        left: 38px;
+        bottom: 0;
+        background: #ad72b7;
+        opacity: 0.85;
+      }
+
+      /* windows */
+
+      .campus-windows {
+        position: absolute;
+        right: 42px;
+        bottom: 24px;
+        width: 160px;
+        height: 48px;
+        background: repeating-linear-gradient(
+          to right,
+          rgba(95, 40, 110, 0.55) 0,
+          rgba(95, 40, 110, 0.55) 23px,
+          transparent 23px,
+          transparent 32px
+        );
+        z-index: 3;
+      }
+
+      /* =========================================
+       TREES
+       ========================================= */
+
+      .tree {
+        position: absolute;
+        width: 50px;
+        height: 95px;
+        z-index: 3;
+      }
+
+      .tree::before {
+        content: "";
+        width: 10px;
+        height: 42px;
+        position: absolute;
+        left: 20px;
+        bottom: 0;
+        background: #55235f;
+      }
+
+      .tree::after {
+        content: "";
+        width: 52px;
+        height: 58px;
+        position: absolute;
+        top: 0;
+        left: 0;
+        background: #5b216c;
+        border-radius: 48% 52% 46% 54%;
+        box-shadow:
+          14px 10px 0 #672677,
+          -12px 12px 0 #69277b;
+      }
+
+      .tree-one {
+        right: 370px;
+        bottom: 95px;
+      }
+
+      .tree-two {
+        right: 295px;
+        bottom: 100px;
+        transform: scale(0.8);
+      }
+
+      .tree-three {
+        right: 90px;
+        bottom: 92px;
+        transform: scale(1.15);
+      }
+
+      /* =========================================
+       ROAD
+       ========================================= */
+
+      .road-area {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        height: 105px;
+        z-index: 1;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .road-art {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      @media (max-width: 760px) {
+        .road-area {
+          width: 100%;
+          height: 90px;
+        }
+      }
+
+      /* =========================================
+       CAR
+       ========================================= */
+
+      .home-car {
+        width: 510px;
+        position: absolute;
+        right: 60px;
+        bottom: 15px;
+        z-index: 7;
+        filter: drop-shadow(0 22px 18px rgba(42, 6, 55, 0.35));
+      }
+
+      /* =========================================
+       ACTION SECTION
+       ========================================= */
+
+      .home-actions-section {
+        padding: 36px 0 80px;
+        background: linear-gradient(to bottom, #fbf9fc, var(--cream));
+      }
+
+      .home-actions {
+        width: 88%;
+        max-width: 1200px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 26px;
+      }
+
+      /* =========================================
+       ACTION CARD
+       ========================================= */
+
+      .home-action-card {
+        min-height: 160px;
+        padding: 30px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        background: white;
+        border: 1px solid #dfd6e2;
+        border-radius: 22px;
+        text-decoration: none;
+        color: var(--black);
+        box-shadow: 0 6px 20px rgba(60, 20, 70, 0.04);
+        transition: 0.2s;
+      }
+
+      .home-action-card:hover {
+        transform: translateY(-5px);
+        border-color: var(--purple);
+        box-shadow: 0 14px 30px rgba(70, 22, 85, 0.12);
+      }
+
+      .home-action-icon {
+        width: 76px;
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        border-radius: 20px;
+        background: linear-gradient(145deg, #7d26a0, #571471);
+        color: white;
+        font-size: 34px;
+      }
+
+      .offer-icon {
+        background: linear-gradient(145deg, #efe1f3, #dcc5e4);
+        color: var(--purple);
+      }
+
+      .home-action-content {
+        flex: 1;
+      }
+
+      .home-action-content h2 {
+        margin: 0 0 8px;
+        color: var(--purple-dark);
+        font-size: 25px;
+      }
+
+      .home-action-content p {
+        margin: 0;
+        color: var(--gray-500);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .home-arrow {
+        color: var(--purple);
+        font-size: 34px;
+        transition: 0.2s;
+      }
+
+      .home-action-card:hover .home-arrow {
+        transform: translateX(5px);
+      }
+
+      /* =========================================
+       RESPONSIVE
+       ========================================= */
+
+      @media (max-width: 1050px) {
+        .home-hero h1 {
+          font-size: 60px;
+        }
+
+        .home-car {
+          width: 410px;
+          right: 20px;
+        }
+
+        .campus {
+          right: -90px;
+        }
+      }
+
+      @media (max-width: 800px) {
+        .home-hero {
+          height: 620px;
+        }
+
+        .home-hero-inner {
+          align-items: flex-start;
+          padding-top: 60px;
+        }
+
+        .home-hero-content {
+          width: 90%;
+        }
+
+        .home-hero h1 {
+          font-size: 48px;
+        }
+
+        .home-car {
+          width: 390px;
+          right: 30px;
+        }
+
+        .home-actions {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  <link rel="stylesheet" href="/css/auth.css">
+<script src="/js/pickup-locations.js"></script><script src="/js/session.js"></script><script src="/js/auth.js"></script>
 </head>
 
-<body>
-  <header class="site-header">
-    <a class="brand" href="#home">SoRIDE</a>
-    <nav aria-label="Main navigation">
-      <a class="primary-link" href="/admin.html">For admin</a>
-      <a href="#ridesSection">Find a ride</a>
-      <a href="#offerSection">Offer a Ride</a>
-      <a href="#driverSection">Driver profile</a>
-      <a href="#vehiclesSection">My vehicles</a>
-      <button id="myProfileButton" class="link-button" type="button" hidden>My profile</button>
-      <button id="myBookingsButton" class="link-button" type="button">My bookings</button>
-      <button id="signupButton" type="button">Sign up</button>
-      <button id="loginButton" type="button">Login</button>
-      <button id="logoutButton" type="button" hidden>Log out</button>
-    </nav>
-  </header>
+  <body data-page="home">
+    <!-- =========================================
+       SHARED TOPBAR
+       ========================================= -->
 
-  <main id="home">
-    <section class="hero">
-      <p class="eyebrow">SIIT student carpool</p>
-      <h1>Share a ride to campus</h1>
-      <p>Browse available rides without signing in. You will be asked to sign in only when you book or open a member
-        function.</p>
-      <div class="home-actions"><a class="action-card" href="#ridesSection"><strong>Find a Ride →</strong><span>Search
-            for available rides to campus.</span></a><a class="action-card" href="#offerSection"><strong>＋ Offer a
-            Ride</strong><span>Share your spare seats with other students.</span></a></div>
-    </section>
+    <header class="topbar">
+      <a href="index.html" class="brand"> SoRIDE </a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Open menu">
+        ☰
+      </button>
+    </header>
 
-    <p id="message" role="status" aria-live="polite"></p>
+    <div id="sharedMenuRoot"></div>
 
-    <section id="ridesSection">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Public</p>
-          <h2>Available rides</h2>
+    <!-- =========================================
+       HERO
+       ========================================= -->
+
+    <section class="home-hero">
+      <!-- SUN -->
+      <div class="hero-sun"></div>
+      <!-- CLOUDS -->
+      <div class="cloud cloud-one"></div>
+      <div class="cloud cloud-two"></div>
+
+      <!-- CAMPUS -->
+      <div class="campus">
+        <div class="campus-main"></div>
+        <div class="campus-side"></div>
+        <div class="campus-windows"></div>
+      </div>
+
+      <!-- TREES -->
+      <div class="tree tree-one"></div>
+      <div class="tree tree-two"></div>
+      <div class="tree tree-three"></div>
+
+      <!-- ROAD -->
+      <div class="road-area" aria-hidden="true">
+        <svg
+          class="road-art"
+          viewBox="0 0 1200 105"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <path
+            d="M-100 84 C260 84 570 100 830 66 S1100 35 1300 35"
+            fill="none"
+            stroke="#56206b"
+            stroke-opacity="0.68"
+            stroke-width="76"
+          />
+          <path
+            d="M-100 84 C260 84 570 100 830 66 S1100 35 1300 35"
+            fill="none"
+            stroke="#fff1ff"
+            stroke-opacity="0.55"
+            stroke-width="2"
+            stroke-dasharray="20 20"
+          />
+        </svg>
+      </div>
+
+      <!-- CONTENT -->
+
+      <div class="home-hero-inner">
+        <div class="home-hero-content">
+          <p class="home-label">SIIT CARPOOL</p>
+
+          <h1>
+            Your ride to<br />
+            BKD starts here.
+          </h1>
+
+          <p class="home-description">
+            Find or share rides with fellow SIIT students travelling to Bangkadi
+            Campus.
+          </p>
         </div>
-        <button id="refresh" type="button">Refresh</button>
+
+        <!-- CAR -->
+
+        <img src="images/home-car.png" alt="SoRIDE car" class="home-car" />
       </div>
-      <div id="rides" class="ride-list"></div>
     </section>
 
-    <section id="offerSection" hidden aria-labelledby="offerTitle">
-      <div class="offer-banner">
-        <p class="eyebrow">Share your journey</p>
-        <h2 id="offerTitle">Offer a Ride</h2>
-        <p>Travel together to SIIT.</p>
-      </div>
-      <ol class="steps">
-        <li>1 · Driver profile</li>
-        <li>2 · Add a vehicle</li>
-        <li>3 · Publish ride</li>
-      </ol>
-      <p id="offerStatus" role="status" aria-live="polite"></p>
-      <button id="offerLogin" type="button" hidden>Sign in to offer a ride</button>
-      <a href="#driverSection" class="back-link">Manage driver profile →</a>
-      <div id="noVehicle" class="empty-state" hidden>
-        <div class="vehicle-symbol" aria-hidden="true">＋</div>
-        <h3>Add a vehicle first</h3>
-        <p>Register your vehicle to start sharing your spare seats.</p><a class="primary-link" href="#vehiclesSection">＋
-          Add a Vehicle</a>
-      </div>
-      <form id="rideForm" class="flow-form" hidden>
-        <label>Destination<select name="destination" required>
-            <option>BKD Campus</option>
-            <option>Rangsit Campus</option>
-          </select></label>
-        <label>Pick up location<select name="pick_up_location" required>
-            <option value="">Choose pickup location</option>
-            <option>2B casa</option>
-            <option>Kave</option>
-            <option>Dcondo</option>
-            <option>Modiz</option>
-            <option>Rangsit Campus</option>
-            <option>BKD Campus</option>
-          </select></label>
-        <label>Departure date and time<input name="departure_time" type="datetime-local" required></label>
-        <label>Vehicle<select id="rideVehicle" name="vehicle_id" required></select></label>
-        <a href="#vehiclesSection">＋ Register a vehicle</a>
-        <label>Seats offered<input id="offeredSeats" name="offered_seats" type="number" min="1" step="1" value="1"
-            required></label>
-        <p id="seatHint" class="field-hint"></p>
-        <button type="submit">Publish Ride</button>
-      </form>
-      <div id="myRidesPanel" class="my-rides-panel" hidden aria-labelledby="myRidesTitle">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Driver trips</p>
-            <h2 id="myRidesTitle">My rides</h2>
-          </div><button id="refreshMyRides" type="button">Refresh</button>
-        </div>
-        <p>Cancel an upcoming ride before it has pending or confirmed bookings.</p>
-        <p id="myRidesMessage" role="status" aria-live="polite"></p>
-        <div id="myRides" class="ride-list"></div>
-      </div>
-      <a class="back-link" href="#home">Back to home</a>
-    </section>
+    <!-- =========================================
+       ACTIONS
+       ========================================= -->
 
-    <section id="driverSection" hidden aria-labelledby="driverTitle">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Driver account</p>
-          <h2 id="driverTitle">Driver profile</h2>
-        </div><button id="refreshDriver" type="button">Refresh status</button>
-      </div>
-      <p id="driverStatus" role="status" aria-live="polite"></p>
-      <button id="driverLogin" type="button" hidden>Sign in to continue</button>
-      <dl id="driverDetails" class="driver-details" hidden></dl>
-      <form id="driverForm" class="flow-form" hidden>
-        <h3 id="driverFormTitle">Register as a driver</h3>
-        <p>Your driver profile must be approved before you can add a vehicle and publish rides.</p>
-        <label>Driving licence number<input name="license_no" maxlength="50" required></label>
-        <p class="field-hint">Please check your licence number before submitting. It cannot be edited after
-          registration.</p>
-        <button type="submit">Submit for approval</button>
-      </form>
-      <a class="primary-link" href="#vehiclesSection">My vehicles →</a>
-      <a class="back-link" href="#offerSection">Continue to Offer a Ride</a>
-    </section>
+    <section class="home-actions-section">
+      <div class="home-actions">
+        <!-- FIND RIDE -->
 
-    <section id="vehiclesSection" hidden aria-labelledby="vehiclesTitle">
-      <h2 id="vehiclesTitle">My vehicles</h2>
-      <p>Manage the vehicles you use for shared rides.</p>
-      <p id="vehicleStatus" role="status" aria-live="polite"></p>
-      <a id="vehicleDriverLink" href="#driverSection">View driver profile and approval status →</a>
-      <button id="vehicleLogin" type="button" hidden>Sign in to manage vehicles</button>
-      <div id="vehicleList" class="ride-list"></div>
-      <form id="vehicleForm" class="flow-form" hidden>
-        <h3 id="vehicleFormTitle">Add a vehicle</h3>
-        <p id="vehicleEditHint" class="field-hint" hidden>For vehicles already used in trips, you can change the color
-          only. Keep the plate number, model and passenger capacity unchanged.</p>
-        <p class="notice">Use a vehicle you own. This vehicle will be linked to your student account.</p>
-        <label>Vehicle brand and model<input name="model" placeholder="e.g. Honda Civic" maxlength="100"
-            required></label>
-        <label>Color<input name="color" placeholder="e.g. Black" maxlength="50" required></label>
-        <label>Plate number<input name="plate_number" maxlength="20" required></label>
-        <label>Passenger capacity<input name="seat_capacity" type="number" min="1" max="6" step="1" value="2"
-            required></label>
-        <p class="field-hint">Maximum passenger seats, excluding the driver.</p>
-        <button type="submit">Save and Continue</button><button id="cancelVehicleEdit" type="button" hidden>Cancel
-          edit</button>
-      </form>
-      <a class="back-link" href="#offerSection">Back to Offer a Ride</a>
-    </section>
-
-    <section id="profileSection" hidden aria-labelledby="profileTitle">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Profile</p>
-          <h2 id="profileTitle">My profile</h2>
-        </div>
-      </div>
-      <div class="profile-details">
-        <img id="profilePicture" class="profile-picture" alt="Profile picture" hidden>
-        <dl>
-          <div>
-            <dt>Student ID</dt>
-            <dd id="profileStudentId"></dd>
+        <a href="find-ride.html" class="home-action-card">
+          <div class="home-action-icon">⌕</div>
+          <div class="home-action-content">
+            <h2>Find a Ride</h2>
+            <p>Search for available rides to SIIT Bangkadi Campus.</p>
           </div>
-          <div>
-            <dt>Name</dt>
-            <dd id="profileName"></dd>
+          <div class="home-arrow">→</div>
+        </a>
+
+        <!-- OFFER RIDE -->
+        <a href="offer-ride.html" class="home-action-card">
+          <div class="home-action-icon offer-icon">＋</div>
+          <div class="home-action-content">
+            <h2>Offer a Ride</h2>
+            <p>Share your available seats with other SIIT students.</p>
           </div>
-          <div>
-            <dt>Email</dt>
-            <dd id="profileEmail"></dd>
-          </div>
-          <div>
-            <dt>Phone number</dt>
-            <dd id="profilePhone"></dd>
-          </div>
-        </dl>
+
+          <div class="home-arrow">→</div>
+        </a>
       </div>
-      <form id="updatePhoneForm" class="profile-form">
-        <label for="profilePhoneInput">Update phone number</label>
-        <div class="profile-form-controls">
-          <input id="profilePhoneInput" name="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="10"
-            pattern="0[0-9]{9}" placeholder="0812345678" required>
-          <button id="updatePhoneButton" type="submit">Save phone number</button>
-        </div>
-        <p id="profileMessage" role="status" aria-live="polite"></p>
-      </form>
     </section>
 
-    <section id="memberSection" hidden>
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">Member area</p>
-          <h2>My bookings</h2>
-        </div>
-        <button id="refreshBookings" type="button">Refresh</button>
-      </div>
-      <p id="memberName"></p>
-      <div id="bookings" class="ride-list"></div>
-    </section>
-  </main>
+    <!-- =========================================
+       SHARED MENU
+       ========================================= -->
 
-  <dialog id="loginDialog" aria-labelledby="loginTitle">
-    <form method="dialog" class="dialog-close-form">
-      <button class="close-button" aria-label="Close sign in" value="cancel">×</button>
-    </form>
-    <h2 id="loginTitle">Sign in to continue</h2>
-    <p>This function is available to SIIT students.</p>
-    <div id="signupFields" hidden>
-      <label for="phone">Phone number</label>
-      <input id="phone" type="tel" maxlength="10" placeholder="0812345678" autocomplete="tel">
-      <p>Your student ID is taken automatically from the 10 digits before @ in your SIIT Google email. Your name and
-        email come from Google.</p>
-    </div>
-    <button id="switchAuth" type="button">Create an account</button>
-    <div id="googleButton"></div>
-    <p id="loginMessage" role="status" aria-live="polite"></p>
-  </dialog>
-
-  <script src="/app.js"></script>
-</body>
-
+    <script src="js/shared-menu.js"></script>
+  </body>
 </html>
