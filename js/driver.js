@@ -5,16 +5,6 @@ const screen = document.querySelector("#screen");
 const notice = document.querySelector("#notice");
 let state = { vehicles: [], rides: [], requests: [] };
 let storageError = false;
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (
-    saved &&
-    ["vehicles", "rides", "requests"].every((key) => Array.isArray(saved[key]))
-  )
-    state = saved;
-} catch {
-  storageError = true;
-}
 const draftKey = "soride.ride-draft.v1";
 let draft = {};
 try {
@@ -60,19 +50,6 @@ function message(text, error = false) {
   notice.textContent = text;
   notice.hidden = false;
   notice.classList.toggle("error", error);
-}
-function save(next) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    state = next;
-    return true;
-  } catch {
-    message(
-      "Unable to save. Please allow browser storage and try again. Your form is still here.",
-      true,
-    );
-    return false;
-  }
 }
 function go(route) {
   location.assign(driverPages[route] || driverPages.offer);
@@ -121,7 +98,7 @@ function renderOffer() {
     <div class="form-group"><label for="destination">Destination</label><input class="input" id="destination" value="SIIT Bangkadi Campus" readonly></div>
     ${field("date", "Travel date", { type: "date", attrs: `min="${today()}"` })}
     ${field("time", "Departure time", { type: "time" })}
-    ${field("deadline", "Booking deadline", { type: "datetime-local", help: "Requests and approvals close before departure." })}
+
     <div class="form-group"><label for="vehicle">Vehicle</label><select id="vehicle" name="vehicle" required>${state.vehicles.map((v) => `<option value="${escapeHTML(v.id)}" ${draft.vehicle === v.id ? "selected" : ""}>${escapeHTML(vehicleName(v))}</option>`).join("")}</select><small id="vehicle-capacity"></small><a class="text-link" href="add-vehicle.html" id="register-another">+ Register a vehicle</a></div>
     ${stepper("seats", "Seats offered", draft.seats || 1, 8, "")}
     <div class="form-group"><label for="price">Price per seat (THB)</label><input class="input" id="price" name="price" type="text" value="40" readonly></div>
@@ -152,10 +129,10 @@ function renderVehicleForm() {
   screen.innerHTML =
     heading("My vehicles", "Manage the vehicles you use for shared rides.") +
     `<span class="vehicle-count">${state.vehicles.length} vehicles</span>` +
-    `<div class="info"><strong>USE A VEHICLE YOU OWN</strong><br>Enter the details passengers will use to recognise your car.</div><form id="vehicle-form"><div class="form-grid">${field("brand", "Vehicle brand", { placeholder: "e.g. Honda" })}${field("model", "Vehicle model", { placeholder: "e.g. Civic" })}${field("color", "Color", { placeholder: "e.g. Black" })}${field("plate", "Plate number", { placeholder: "Enter your plate number" })}${stepper("capacity", "Passenger capacity", 2, 8, "Maximum passenger seats, excluding the driver.")}</div><div class="actions-row"><button class="btn btn-primary" type="submit">Save and Continue</button><button class="btn btn-secondary" type="button" data-cancel-vehicle>Cancel</button></div></form>`;
+    `<div class="info"><strong>USE A VEHICLE YOU OWN</strong><br>Enter the details passengers will use to recognise your car.</div><form id="vehicle-form"><div class="form-grid">${field("brand", "Vehicle brand", { placeholder: "e.g. Honda" })}${field("model", "Vehicle model", { placeholder: "e.g. Civic" })}${field("color", "Color", { placeholder: "e.g. Black" })}${field("plate", "Plate number", { placeholder: "Enter your plate number" })}${stepper("capacity", "Passenger capacity", 2, 6, "Maximum passenger seats, excluding the driver.")}</div><div class="actions-row"><button class="btn btn-primary" type="submit">Save and Continue</button><button class="btn btn-secondary" type="button" data-cancel-vehicle>Cancel</button></div></form>`;
   document
     .querySelector("#vehicle-form")
-    .addEventListener("submit", (event) => {
+    .addEventListener("submit", async (event) => {
       event.preventDefault();
       const data = Object.fromEntries(new FormData(event.currentTarget));
       for (const key of ["brand", "model", "color", "plate"]) {
@@ -178,17 +155,13 @@ function renderVehicleForm() {
       if (
         !Number.isInteger(data.capacity) ||
         data.capacity < 1 ||
-        data.capacity > 8
+        data.capacity > 6
       )
-        return message("Passenger capacity must be between 1 and 8.", true);
-      data.id = crypto.randomUUID();
-      if (save({ ...state, vehicles: [...state.vehicles, data] })) {
-        draft.vehicle = data.id;
-        rememberDraft();
-        location.assign(
-          `vehicle-success.html?id=${encodeURIComponent(data.id)}`,
-        );
-      }
+        return message("Passenger capacity must be between 1 and 6.", true);
+      try {
+        const result=await SoRideAuth.api('/vehicles',{method:'POST',body:JSON.stringify({model:data.brand+' '+data.model,color:data.color,plate_number:data.plate,seat_capacity:data.capacity})});
+        draft.vehicle=String(result.vehicle_id);rememberDraft();location.assign('vehicle-success.html?id='+result.vehicle_id);
+      } catch(error){message(error.message,true);}
     });
 }
 function renderVehicleSuccess() {
@@ -213,43 +186,12 @@ function renderVehicleSuccess() {
     <small>You can manage your saved vehicles from the menu at any time.</small>
   </section>`;
 }
-function publishRide(event) {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.currentTarget));
-  data.pickup = data.pickup.trim();
-  const departure = new Date(`${data.date}T${data.time}`);
-  const deadline = new Date(data.deadline);
-  const vehicle = state.vehicles.find((v) => v.id === data.vehicle);
-  if (!SoRidePickupLocations.includes(data.pickup)) return message("Please select a supported pickup location.", true);
-  if (!Number.isFinite(+departure) || departure <= new Date())
-    return message("Choose a departure date and time in the future.", true);
-  if (
-    !Number.isFinite(+deadline) ||
-    deadline <= new Date() ||
-    deadline >= departure
-  )
-    return message(
-      "The booking deadline must be in the future and before departure.",
-      true,
-    );
-  data.seats = Number(data.seats);
-  data.price = 40;
-  if (
-    !vehicle ||
-    !Number.isInteger(data.seats) ||
-    data.seats < 1 ||
-    data.seats > vehicle.capacity
-  )
-    return message("Seats offered cannot exceed your vehicle capacity.", true);
-  data.id = crypto.randomUUID();
-  data.status = "published";
-  data.driverName = SoRideAuth.user?.fullName || "Driver";
-  data.driverId = SoRideAuth.user?.id;
-  if (save({ ...state, rides: [...state.rides, data] })) {
-    draft = {};
-    rememberDraft();
-    go("trips");
-  }
+async function publishRide(event){
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type=submit]');button.disabled=true;
+ try{const d=Object.fromEntries(new FormData(form));const date=new Date(d.date+'T'+d.time+':00+07:00');
+ if(!Number.isFinite(+date)||date<=new Date())throw new Error('Choose a future departure.');
+ await SoRideAuth.api('/rides',{method:'POST',body:JSON.stringify({vehicle_id:Number(d.vehicle),pick_up_location:d.pickup,destination:'BKD Campus',departure_time:date.toISOString(),offered_seats:Number(d.seats)})});
+ draft={};rememberDraft();go('trips');}catch(e){message(e.message,true);}finally{button.disabled=false;}
 }
 function renderVehicles() {
   screen.innerHTML =
@@ -276,44 +218,7 @@ function renderVehicles() {
       : '<p class="muted">No vehicles registered yet. Add your vehicle to start offering rides.</p>') +
     `</div><div class="vehicle-add-action"><a class="btn btn-primary" href="add-vehicle.html">+ Add a Vehicle</a></div>`;
 }
-function deleteVehicle(id) {
-  const vehicle = state.vehicles.find((v) => v.id === id);
-  if (!vehicle) return;
-  if (
-    state.rides.some(
-      (r) =>
-        r.vehicle === id &&
-        r.status !== "cancelled" &&
-        new Date(`${r.date}T${r.time}`) >= new Date(),
-    )
-  ) {
-    message(
-      "Cancel the upcoming rides using this vehicle in My Offered Trips before deleting it.",
-      true,
-    );
-    return;
-  }
-  if (
-    !confirm(
-      `Delete ${vehicleName(vehicle)}? This will remove it from My Vehicles. completed trips will be kept.`,
-    )
-  )
-    return;
-  const next = {
-    ...state,
-    vehicles: state.vehicles.filter((v) => v.id !== id),
-    rides: state.rides.map((r) =>
-      r.vehicle === id ? { ...r, vehicleSnapshot: { ...vehicle } } : r,
-    ),
-  };
-  if (!save(next)) return;
-  if (draft.vehicle === id) {
-    delete draft.vehicle;
-    rememberDraft();
-  }
-  renderVehicles();
-  message("Vehicle deleted.");
-}
+async function deleteVehicle(id){if(!confirm('Delete this vehicle?'))return;try{await SoRideAuth.api('/vehicles/'+encodeURIComponent(id),{method:'DELETE'});await loadDriverPage();message('Vehicle deleted.');}catch(e){message(e.message,true);}}
 function renderTrips() {
   const now = new Date();
   const category = (ride) => ride.status === "cancelled"
@@ -339,7 +244,7 @@ function renderTrips() {
           const v =
             state.vehicles.find((v) => v.id === r.vehicle) || r.vehicleSnapshot;
           const completed = category(r) === "completed";
-          return `<article class="ride-card"><div class="driver-card-header"><span class="badge ${r.status === "cancelled" ? "badge-rejected" : "badge-accepted"}">${r.status === "cancelled" ? "Cancelled" : completed ? "completed trip" : "Saved ride"}</span></div><h3>${escapeHTML(r.pickup)} &rarr; SIIT (Bangkadi)</h3><dl><dt>Departure</dt><dd>${escapeHTML(r.date)} · ${escapeHTML(r.time)}</dd><dt>Booking deadline</dt><dd>${escapeHTML(r.deadline.replace("T", " "))}</dd><dt>Seats offered</dt><dd>${r.seats}</dd><dt>Price per seat</dt><dd>THB ${r.price}</dd><dt>Vehicle</dt><dd>${escapeHTML(v ? vehicleName(v) : "Vehicle unavailable")}</dd></dl>${r.status !== "cancelled" && !completed ? `<div class="actions-row"><a class="btn btn-secondary" href="passenger-requests.html">Passenger requests</a><button class="btn btn-outline" data-cancel="${escapeHTML(r.id)}">Cancel ride</button></div>` : ""}</article>`;
+          return `<article class="ride-card"><div class="driver-card-header"><span class="badge ${r.status === "cancelled" ? "badge-rejected" : "badge-accepted"}">${r.status === "cancelled" ? "Cancelled" : completed ? "completed trip" : "Saved ride"}</span></div><h3>${escapeHTML(r.pickup)} &rarr; SIIT (Bangkadi)</h3><dl><dt>Departure</dt><dd>${escapeHTML(r.date)} · ${escapeHTML(r.time)}</dd><dt>Requests close at departure</dt><dd>${escapeHTML(r.deadline.replace("T", " "))}</dd><dt>Seats offered</dt><dd>${r.seats}</dd><dt>Price per seat</dt><dd>THB ${r.price}</dd><dt>Vehicle</dt><dd>${escapeHTML(v ? vehicleName(v) : "Vehicle unavailable")}</dd></dl>${r.status !== "cancelled" && !completed ? `<div class="actions-row"><a class="btn btn-secondary" href="passenger-requests.html">Passenger requests</a><button class="btn btn-outline" data-cancel="${escapeHTML(r.id)}">Cancel ride</button></div>` : ""}</article>`;
         })
         .join("") +
       `<a class="text-link" href="offer-ride.html">+ Offer another ride</a>`;
@@ -374,7 +279,7 @@ function renderRequests() {
   screen.innerHTML = driverPageHeading("Passenger Requests", "Review requests for your offered rides.") +
     `<section class="driver-management-panel" aria-label="Passenger requests">${filters}<div class="driver-card-grid">${content}</div></section>`;
 }
-screen.addEventListener("click", (event) => {
+screen.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.tripFilter) {
@@ -410,51 +315,33 @@ screen.addEventListener("click", (event) => {
     button.dataset.cancel &&
     confirm("Cancel this ride? This cannot be undone.")
   ) {
-    const id = button.dataset.cancel;
-    if (
-      save({
-        ...state,
-        rides: state.rides.map((r) =>
-          r.id === id ? { ...r, status: "cancelled" } : r,
-        ),
-        requests: state.requests.map((r) =>
-          r.rideId === id ? { ...r, status: "cancelled" } : r,
-        ),
-      })
-    ) {
-      renderTrips();
-      message("Ride cancelled.");
-    }
+    try{await SoRideAuth.api('/rides/'+encodeURIComponent(button.dataset.cancel)+'/cancel',{method:'PATCH',body:'{}'});await loadDriverPage();message('Ride cancelled.');}catch(e){message(e.message,true);}
   }
   if (button.dataset.request) {
-    const request = state.requests.find((r) => r.id === button.dataset.request);
-    const ride = state.rides.find((r) => r.id === request.rideId);
-    if (
-      !ride ||
-      ride.status !== "published" ||
-      new Date(ride.deadline) <= new Date()
-    )
-      return message("This ride is closed for request decisions.", true);
-    const taken = state.requests
-      .filter((r) => r.rideId === ride.id && r.status === "accepted")
-      .reduce((sum, r) => sum + Number(r.seats), 0);
-    if (
-      button.dataset.decision === "accepted" &&
-      (taken + Number(request.seats) > ride.seats || Number(request.seats) < 1)
-    )
-      return message("There are not enough available seats.", true);
-    if (
-      save({
-        ...state,
-        requests: state.requests.map((r) =>
-          r.id === request.id ? { ...r, status: button.dataset.decision } : r,
-        ),
-      })
-    )
-      renderRequests();
+    button.disabled=true;
+    try{await SoRideAuth.api('/bookings/'+encodeURIComponent(button.dataset.request)+'/status',{method:'PATCH',body:JSON.stringify({status:button.dataset.decision==='accepted'?'confirmed':'rejected'})});await loadDriverPage();}
+    catch(e){message(e.message,true);}finally{button.disabled=false;}
   }
 });
 // Keep bookmarks from the earlier single-page version working.
 const legacyRoute = location.hash.slice(1);
 if (driverPages[legacyRoute]) location.replace(driverPages[legacyRoute]);
-else render();
+else loadDriverPage();async function loadDriverPage(){
+ try{
+  if(!await SoRideAuth.requireMember())return;
+  let driver;
+  try{driver=await SoRideAuth.api('/drivers/me');}catch(e){if(e.status!==404)throw e;}
+  if(!driver){screen.innerHTML=heading('Register as a driver','Approval is required before publishing rides.')+'<form id="registerDriver"><label>Driving licence number<input name="license_no" maxlength="50" required></label><button class="btn btn-primary" type="submit">Submit for approval</button></form>';
+   document.querySelector('#registerDriver').onsubmit=async e=>{e.preventDefault();try{await SoRideAuth.api('/drivers',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});await loadDriverPage();}catch(error){message(error.message,true);}};return;}
+  if(driver.driver_status!=='approved'){screen.innerHTML=heading('Driver profile','Driver status: '+escapeHTML(driver.driver_status))+'<p>Please wait for administrator approval, then refresh this page.</p>';return;}
+  const [vehicles,rides]=await Promise.all([SoRideAuth.api('/vehicles/mine'),SoRideAuth.api('/rides/mine')]);
+  state.vehicles=vehicles.map(v=>({...v,id:String(v.vehicle_id),brand:'',plate:v.plate_number,capacity:Number(v.seat_capacity)}));
+  state.rides=rides.map(r=>{const v=SoRideStore.view(r);return {...r,id:String(r.ride_id),vehicle:String(r.vehicle_id),pickup:r.pick_up_location,date:v.trip_date,time:v.departure_time,deadline:v.trip_date+'T'+v.departure_time,seats:r.offered_seats,price:40,status:r.ride_status==='open'?'published':r.ride_status};});
+  state.requests=[];
+  if(document.body.dataset.driverPage==='requests'){
+   const groups=await Promise.all(rides.map(async ride=>(await SoRideAuth.api('/rides/'+ride.ride_id+'/bookings')).map(b=>({...b,id:String(b.booking_id),rideId:String(ride.ride_id),name:(b.first_name+' '+b.last_name).trim(),seats:1,status:b.booking_status==='confirmed'?'accepted':b.booking_status}))));
+   state.requests=groups.flat();
+  }
+  render();
+ }catch(e){message(e.message,true);}
+}

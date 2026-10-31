@@ -1,4 +1,4 @@
-let passengerBookings = SoRideStore.bookings();
+let passengerBookings = [];
 const bookingList = document.getElementById("bookingList");
 
 const tabs = document.querySelectorAll(".booking-tab");
@@ -225,8 +225,6 @@ function formatDate(dateString) {
    START PAGE
    ========================================= */
 
-updateCounts();
+(async()=>{if(!await SoRideAuth.requireMember())return;passengerBookings=await SoRideStore.bookings();updateCounts();renderBookings(passengerBookings);})().catch(e=>{bookingList.textContent=e.message;});
 
-renderBookings(passengerBookings);
 
-window.addEventListener("storage", event => { if (event.key !== SoRideStore.key) return; passengerBookings = SoRideStore.bookings(); updateCounts(); const active = document.querySelector(".booking-tab.active"); const status = active ? active.dataset.status : "All"; renderBookings(passengerBookings.filter(b => status === "All" || b.status === status)); });

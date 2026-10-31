@@ -1,8 +1,9 @@
+(async()=>{
 const params = new URLSearchParams(window.location.search);
 
 const tripId = params.get("id");
 
-const trip = SoRideStore.rides().find((ride) => ride.id === tripId);
+const trip = (await SoRideStore.rides()).find((ride) => ride.id === tripId);
 
 const tripDetail = document.getElementById("tripDetail");
 
@@ -330,7 +331,7 @@ if (!trip) {
       </div>
 
 
-      <form id="seatRequestForm"><label for="passengerName">Your name</label><input class="input" id="passengerName" readonly value="${SoRideStore.escape(window.SoRideAuth?.user?.fullName || "")}" placeholder="Sign in with Google" maxlength="100" autocomplete="name"><label for="requestedSeats">Seats requested</label><input class="input" id="requestedSeats" type="number" min="1" max="${SoRideStore.escape(trip.available_seats)}" value="1" required><p id="requestError" role="status"></p><button type="submit"
+      <form id="seatRequestForm"><label for="passengerName">Your name</label><input class="input" id="passengerName" readonly value="${SoRideStore.escape(window.SoRideAuth?.user?.fullName || "")}" placeholder="Sign in with Google" maxlength="100" autocomplete="name"><label for="requestedSeats">Seats requested</label><input class="input" id="requestedSeats" type="number" min="1" max="1" readonly value="1" required><p id="requestError" role="status"></p><button type="submit"
         id="requestSeatBtn"
         class="request-seat-btn"
       >
@@ -352,10 +353,11 @@ if (!trip) {
 
   `;
 
-  document.getElementById("seatRequestForm").addEventListener("submit", event => {
+  document.getElementById("seatRequestForm").addEventListener("submit", async event => {
     event.preventDefault();
     try {
-      const request = SoRideStore.request(trip.id, document.getElementById("passengerName").value, document.getElementById("requestedSeats").value);
+      const request = await SoRideStore.request(trip.id, document.getElementById("passengerName").value, document.getElementById("requestedSeats").value);
+      if (!request) return;
       location.assign(`booking-detail.html?id=${encodeURIComponent(request.id)}`);
     } catch (error) { document.getElementById("requestError").textContent = error.message; }
   });
@@ -376,3 +378,5 @@ function formatDeadline(value) {
 
   return `${formatDate(date)}, ${time}`;
 }
+
+})().catch(e=>{document.querySelector("#tripDetail, #bookingDetail").textContent=e.message;});

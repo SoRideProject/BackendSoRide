@@ -222,7 +222,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   root.querySelector('.logout-link').addEventListener('click', async event => {
     event.preventDefault();
-    await fetch('/api/auth/logout', {method:'POST'});
+    sessionStorage.removeItem('sorideToken');
+    SoRideAuth.user = null;
     localStorage.removeItem('soride.profile.v1');
     sessionStorage.clear();
     location.assign('/login.html');

@@ -1,1 +1,1 @@
-window.SoRidePickupLocations = Object.freeze(["Kave TU", "TU Dome", "Chiang Rak 1", "Chiang Rak 2", "Modiz Launch"]);
+window.SoRidePickupLocations = Object.freeze(["2B casa","Kave","Dcondo","Modiz","Rangsit Campus"]);

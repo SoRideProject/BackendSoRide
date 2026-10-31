@@ -133,25 +133,13 @@ async function submitProfile(event, editing) {
   if (!readProfile()) { location.assign('/login.html?next=/profile.html'); return; }
   const error = document.getElementById('profileFormError');
   try {
-    const {user} = await SoRideAuth.api('/api/me/phone', {method:'PUT',body:JSON.stringify({phone:event.currentTarget.elements.phone.value.trim()})});
-    SoRideAuth.user = user;
+    await SoRideAuth.api('/students/me',{method:'PATCH',body:JSON.stringify({phone:event.currentTarget.elements.phone.value.trim()})});
+    await SoRideAuth.loadUser();
     renderProfile();
   } catch(e) { error.textContent=e.message; }
 }
 
-function readStats() {
-  try {
-    const data = SoRideStore.read();
-
-    return {
-      bookings: SoRideStore.bookings().length,
-      rides: data.rides.length,
-      vehicles: data.vehicles.length
-    };
-  } catch {
-    return { bookings: 0, rides: 0, vehicles: 0 };
-  }
-}
+function readStats() { return window.profileStats || {bookings:'—',rides:'—',vehicles:'—'}; }
 
 function verificationBadge() {return '<span class="verification-badge pending">GOOGLE ACCOUNT</span>';}
 
@@ -318,11 +306,7 @@ function renderEdit() {
     .addEventListener("click", renderProfile);
 }
 
-if (readProfile()?.phone) {
-  renderProfile();
-} else {
-  renderSetup();
-}
+SoRideAuth.loadUser().then(async()=>{if(readProfile()){const results=await Promise.all(['/bookings/mine','/rides/mine','/vehicles/mine'].map(p=>SoRideAuth.api(p)));window.profileStats={bookings:results[0].length,rides:results[1].length,vehicles:results[2].length};}if(readProfile()?.phone)renderProfile();else renderSetup();}).catch(e=>{profileScreen.textContent=e.message;});
 
 window.addEventListener("storage", event => {
   const storeKey =

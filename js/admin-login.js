@@ -1,3 +1,4 @@
 document.querySelector('#adminForm').onsubmit=async event=>{
- event.preventDefault();try{await SoRideAuth.api('/api/admin/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(event.target)))});location.assign('/admin/index.html');}catch(e){document.querySelector('#message').textContent=e.message;}
+ event.preventDefault();const button=event.currentTarget.querySelector('button');button.disabled=true;
+ try{const response=await fetch('/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(event.currentTarget)))});const data=await response.json();if(!response.ok)throw new Error(data.error || 'Login failed');sessionStorage.setItem('sorideAdminToken',data.token);location.assign('/admin/index.html');}catch(e){document.querySelector('#message').textContent=e.message;}finally{button.disabled=false;}
 };

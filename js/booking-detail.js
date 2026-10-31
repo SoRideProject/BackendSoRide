@@ -1,4 +1,6 @@
-const bookings = SoRideStore.bookings();
+(async()=>{
+if(!await SoRideAuth.requireMember())return;
+const bookings = await SoRideStore.bookings();
 const params = new URLSearchParams(window.location.search);
 
 const bookingId = params.get("id");
@@ -249,6 +251,7 @@ else {
   `;
 
   renderStatus(booking);
+  addBookingActions(booking);
 }
 
 /* =========================================
@@ -405,4 +408,6 @@ function calculateArrival(time) {
   return date.toTimeString().slice(0, 5);
 }
 
-window.addEventListener("storage", event => { if (event.key === SoRideStore.key) location.reload(); });
+
+
+})().catch(e=>{document.querySelector("#tripDetail, #bookingDetail").textContent=e.message;});

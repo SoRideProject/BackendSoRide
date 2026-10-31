@@ -19,9 +19,9 @@ updatePickupOptions();
    Search
    ========================================= */
 
-searchBtn.addEventListener("click", searchRides);
+searchBtn.addEventListener("click", () => searchRides().catch(e => { rideList.textContent=e.message; }));
 
-function searchRides() {
+async function searchRides() {
   const pickup = pickupInput.value.trim().toLowerCase();
 
   const date = rideDateInput.value;
@@ -50,7 +50,7 @@ function searchRides() {
   sessionStorage.setItem("lastPickup", pickupInput.value);
   sessionStorage.setItem("lastDate", date);
 
-  const results = SoRideStore.rides({ includeFull: true }).filter((ride) => {
+  const results = (await SoRideStore.rides()).filter((ride) => {
     const pickupMatches = ride.pickup_location.toLowerCase() === pickup;
 
     const dateMatches = ride.trip_date === date;
@@ -179,7 +179,7 @@ if (savedPickup && savedDate) {
   pickupInput.value = savedPickup;
   rideDateInput.value = savedDate;
 
-  searchRides();
+  searchRides().catch(e => { rideList.textContent=e.message; });
 }
 
 window.addEventListener("storage", event => { if (event.key !== SoRideStore.key) return; updatePickupOptions(); if (pickupInput.value && rideDateInput.value) searchRides(); });

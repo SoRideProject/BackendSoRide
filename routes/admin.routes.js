@@ -72,4 +72,10 @@ router.patch('/drivers/:id/status', wrap(async (req, res) => {
   if (!result.affectedRows) return res.status(409).json({ error: 'Driver details changed or no longer exist. Refresh and review again.' });
   res.json({ updated: true });
 }));
+router.get('/trips', wrap(async (_req,res)=>{
+ const [rows]=await pool.execute('SELECT r.*, v.model, v.plate_number FROM Ride r JOIN Vehicle v ON v.vehicle_id=r.vehicle_id ORDER BY r.departure_time DESC LIMIT 200');res.json(rows);
+}));
+router.get('/summary', wrap(async (_req,res)=>{
+ const [rows]=await pool.execute("SELECT (SELECT COUNT(*) FROM Student) AS students, (SELECT COUNT(*) FROM Ride WHERE ride_status='open' AND departure_time>NOW()) AS active_rides, (SELECT COUNT(*) FROM Booking) AS bookings, (SELECT COUNT(*) FROM Booking WHERE booking_status='confirmed') AS confirmed");res.json(rows[0]);
+}));
 module.exports = router;

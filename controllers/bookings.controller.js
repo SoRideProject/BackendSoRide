@@ -294,11 +294,15 @@ exports.forRide = async (req, res) => {
 exports.mine = async (req, res) => {
   const [rows] = await pool.execute(
     `SELECT b.*, r.pick_up_location, r.destination, r.departure_time,
-            pay.payment_id, pay.payment_status
+            pay.payment_id, pay.payment_status, v.model, v.color, v.plate_number,
+              CONCAT_WS(' ', s.first_name, s.last_name) AS driver_name
      FROM Booking b
      JOIN Passenger p ON p.passenger_id = b.passenger_id
      JOIN Ride r ON r.ride_id = b.ride_id
      LEFT JOIN Payment pay ON pay.booking_id = b.booking_id
+       JOIN Vehicle v ON v.vehicle_id = r.vehicle_id
+       JOIN Driver d ON d.driver_id = r.driver_id
+       JOIN Student s ON s.student_id = d.student_id
      WHERE p.student_id = ?
      ORDER BY b.booking_time DESC`,
     [req.studentId]

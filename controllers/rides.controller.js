@@ -8,12 +8,10 @@ const PICKUP_LOCATIONS = [
   'Dcondo',
   'Modiz',
   'Rangsit Campus',
-  'BKD Campus'
 ];
 
 // Allowed destination locations
 const DESTINATIONS = [
-  'Rangsit Campus',
   'BKD Campus'
 ];
 
@@ -35,9 +33,11 @@ exports.list = async (req, res) => {
   }
 
   let sql = `
-    SELECT r.*, v.model, v.plate_number
+    SELECT r.*, v.model, v.color, v.plate_number, CONCAT_WS(' ', s.first_name, s.last_name) AS driver_name
     FROM Ride r
     JOIN Vehicle v ON v.vehicle_id = r.vehicle_id
+    JOIN Driver owner ON owner.driver_id = r.driver_id
+    JOIN Student s ON s.student_id = owner.student_id
     WHERE r.ride_status = 'open'
       AND r.departure_time > NOW()
       AND r.available_seats > 0
@@ -60,7 +60,7 @@ exports.list = async (req, res) => {
 // Count confirmed bookings because they prevent ride cancellation.
 exports.mine = async (req, res) => {
   const [rows] = await pool.execute(
-    `SELECT r.*, v.model, v.plate_number,
+    `SELECT r.*, v.model, v.color, v.plate_number,
       (
         SELECT COUNT(*)
         FROM Booking b
@@ -70,6 +70,8 @@ exports.mine = async (req, res) => {
      FROM Ride r
      JOIN Driver d ON d.driver_id = r.driver_id
      JOIN Vehicle v ON v.vehicle_id = r.vehicle_id
+    JOIN Driver owner ON owner.driver_id = r.driver_id
+    JOIN Student s ON s.student_id = owner.student_id
      WHERE d.student_id = ?
      ORDER BY r.departure_time DESC`,
     [req.studentId]
