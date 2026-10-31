@@ -1,8 +1,7 @@
 const pool = require('../db');
-const { text } = require('../middleware/validate');
 exports.register = async (req, res) => {
   const { license_no } = req.body || {};
-  if (!text(license_no, 50)) return res.status(400).json({ error: 'Enter a licence number (maximum 50 characters).' });
+  if (typeof license_no !== 'string' || !/^[0-9]{8}$/.test(license_no)) return res.status(400).json({ error: 'Enter an 8-digit driving licence number.' });
   try {
     const [result] = await pool.execute('INSERT INTO Driver (student_id, license_no) VALUES (?, ?)', [req.studentId, license_no.trim()]);
     res.status(201).json({ driver_id: result.insertId, driver_status: 'pending' });

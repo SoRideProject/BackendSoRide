@@ -87,9 +87,9 @@ function render() {
     storageError = false;
   }
 }
-function renderOffer() {
+function renderOffer(guest = false) {
   screen.innerHTML = `<header class="offer-page-header"><p class="offer-page-label">DRIVER</p><h1 tabindex="-1">Offer a Ride</h1><p class="offer-subtitle">Share your available seats with fellow SIIT students travelling to Bangkadi Campus.</p></header>`;
-  if (!state.vehicles.length) {
+  if (!guest && !state.vehicles.length) {
     screen.innerHTML += `<div class="empty"><div class="car-art" aria-hidden="true"><svg viewBox="0 0 100 80" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 40 23 16Q25 10 32 10H65Q72 10 74 16L82 40M13 39H84Q90 39 90 47V64H8V47Q8 39 13 39ZM23 33 29 18H66L71 33ZM12 64V72H25V64M72 64V72H86V64M19 49H30M68 49H79M41 54H58"/><circle cx="80" cy="61" r="17" fill="#f6f0f8"/><path d="M80 51V71M70 61H90"/></svg></div><h3>Add a vehicle first</h3><a class="btn btn-primary" href="add-vehicle.html">+ Add a Vehicle</a><a class="back-link" href="index.html">Back to home</a></div><div class="footer-note">After saving your vehicle, you can continue creating your ride.</div>`;
     return;
   }
@@ -99,10 +99,31 @@ function renderOffer() {
     ${field("date", "Travel date", { type: "date", attrs: `min="${today()}"` })}
     ${field("time", "Departure time", { type: "time" })}
 
-    <div class="form-group"><label for="vehicle">Vehicle</label><select id="vehicle" name="vehicle" required>${state.vehicles.map((v) => `<option value="${escapeHTML(v.id)}" ${draft.vehicle === v.id ? "selected" : ""}>${escapeHTML(vehicleName(v))}</option>`).join("")}</select><small id="vehicle-capacity"></small><a class="text-link" href="add-vehicle.html" id="register-another">+ Register a vehicle</a></div>
+    <div class="form-group"><label for="vehicle">Vehicle</label><select id="vehicle" name="vehicle" required>${guest ? '<option value="">Sign in to select your vehicle</option>' : ""}${state.vehicles.map((v) => `<option value="${escapeHTML(v.id)}" ${draft.vehicle === v.id ? "selected" : ""}>${escapeHTML(vehicleName(v))}</option>`).join("")}</select><small id="vehicle-capacity"></small><a class="text-link" href="add-vehicle.html" id="register-another">+ Register a vehicle</a></div>
     ${stepper("seats", "Seats offered", draft.seats || 1, 8, "")}
     <div class="form-group"><label for="price">Price per seat (THB)</label><input class="input" id="price" name="price" type="text" value="40" readonly></div>
     </div><div class="actions-row"><button class="btn btn-primary" type="submit">Publish Ride</button></div><p class="muted text-center">You approve each passenger request.</p><div class="footer-note">You can manage this ride from the menu after publishing.</div></form>`;
+  if (guest) {
+    const form = document.querySelector("#ride-form");
+    const hint = document.createElement("p");
+    hint.className = "info";
+    hint.textContent = "Sign in to enter your ride details and publish a ride.";
+    form.before(hint);
+    let redirecting = false;
+    const signIn = (event) => {
+      if (event.type !== "submit" && !event.target.closest("input, select, button, a")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.target instanceof HTMLElement) event.target.blur();
+      if (redirecting) return;
+      redirecting = true;
+      location.assign("/login.html?next=" + encodeURIComponent(location.pathname + location.search));
+    };
+    for (const type of ["pointerdown", "click", "focusin", "keydown", "beforeinput", "submit"]) {
+      form.addEventListener(type, signIn, true);
+    }
+    return;
+  }
   updateCapacity();
   document.querySelector("#vehicle").addEventListener("change", updateCapacity);
   document.querySelector("#register-another").addEventListener("click", () => {
@@ -326,12 +347,19 @@ screen.addEventListener("click", async (event) => {
 // Keep bookmarks from the earlier single-page version working.
 const legacyRoute = location.hash.slice(1);
 if (driverPages[legacyRoute]) location.replace(driverPages[legacyRoute]);
-else loadDriverPage();async function loadDriverPage(){
+else loadDriverPage();
+async function loadDriverPage(){
  try{
+  if (document.body.dataset.driverPage === 'offer' && !await SoRideAuth.loadUser()) {
+    state = { vehicles: [], rides: [], requests: [] };
+    draft = {};
+    renderOffer(true);
+    return;
+  }
   if(!await SoRideAuth.requireMember())return;
   let driver;
   try{driver=await SoRideAuth.api('/drivers/me');}catch(e){if(e.status!==404)throw e;}
-  if(!driver){screen.innerHTML=heading('Register as a driver','Approval is required before publishing rides.')+'<form id="registerDriver"><label>Driving licence number<input name="license_no" maxlength="50" required></label><button class="btn btn-primary" type="submit">Submit for approval</button></form>';
+  if(!driver){screen.innerHTML=heading('Register as a driver','Approval is required before publishing rides.')+'<form id="registerDriver"><label>Driving licence number <input name="license_no" type="text" inputmode="numeric" pattern="[0-9]{8}" minlength="8" maxlength="8" placeholder="e.g. 01234567" title="Enter exactly 8 digits (0–9)" required></label><button class="btn btn-primary" type="submit">Submit for approval</button></form>';
    document.querySelector('#registerDriver').onsubmit=async e=>{e.preventDefault();try{await SoRideAuth.api('/drivers',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.currentTarget)))});await loadDriverPage();}catch(error){message(error.message,true);}};return;}
   if(driver.driver_status!=='approved'){screen.innerHTML=heading('Driver profile','Driver status: '+escapeHTML(driver.driver_status))+'<p>Please wait for administrator approval, then refresh this page.</p>';return;}
   const [vehicles,rides]=await Promise.all([SoRideAuth.api('/vehicles/mine'),SoRideAuth.api('/rides/mine')]);
