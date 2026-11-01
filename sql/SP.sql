@@ -9,6 +9,7 @@ BEGIN
     DECLARE v_ride_id INT DEFAULT NULL;
     DECLARE v_driver_id BIGINT DEFAULT NULL;
     DECLARE v_owner_id BIGINT DEFAULT NULL;
+    DECLARE v_driver_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_passenger_id INT DEFAULT NULL;
     DECLARE v_passenger_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_booking_status VARCHAR(20) DEFAULT NULL;
@@ -49,13 +50,19 @@ BEGIN
     WHERE ride_id = v_ride_id
     FOR UPDATE;
 
-    SELECT student_id INTO v_owner_id
+    SELECT student_id, driver_status INTO v_owner_id, v_driver_status
     FROM Driver
-    WHERE driver_id = v_driver_id;
+    WHERE driver_id = v_driver_id
+    FOR UPDATE;
 
     IF v_owner_id IS NULL OR v_owner_id <> p_student_id THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'BOOKING_NOT_FOUND';
+    END IF;
+
+    IF v_driver_status IS NULL OR v_driver_status <> 'approved' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'DRIVER_NOT_APPROVED';
     END IF;
 
     IF v_ride_status <> 'open' OR v_departure <= NOW() THEN

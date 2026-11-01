@@ -153,6 +153,7 @@ exports.setStatus = async (req, res) => {
     const messages = {
       INVALID_INPUT: [400, 'Invalid booking details'],
       BOOKING_NOT_FOUND: [404, 'Booking not found'],
+      DRIVER_NOT_APPROVED: [403, 'Approved driver profile required'],
       BOOKING_NOT_PENDING: [409, 'Only pending requests can be processed'],
       RIDE_UNAVAILABLE: [409, 'Ride is full, closed, or has departed'],
       PASSENGER_INACTIVE: [409, 'Passenger is no longer active'],
