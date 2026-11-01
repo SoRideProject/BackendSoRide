@@ -244,19 +244,19 @@ function renderTrips() {
   const now = new Date();
   const category = (ride) => ride.status === "cancelled"
     ? "cancelled"
-    : new Date(`${ride.date}T${ride.time}`) < now ? "completed" : "upcoming";
+    : ride.status === "completed" ? "completed" : "upcoming";
   const rides = state.rides.filter((ride) => tripFilter === "all" || category(ride) === tripFilter);
   const filters = `<div class="filters" role="group" aria-label="Filter offered trips">${[
     ["all", "All"],
     ["upcoming", "Upcoming"],
-    ["completed", "completed"],
+    ["completed", "Completed"],
     ["cancelled", "Cancelled"],
   ].map(([key, title]) => `<button type="button" class="btn btn-secondary" data-trip-filter="${key}" aria-pressed="${key === tripFilter}">${title} <span class="filter-count">${state.rides.filter((ride) => key === "all" || category(ride) === key).length}</span></button>`).join("")}</div>`;
   let content = "";
   if (!state.rides.length)
-    content += `<div class="empty"><h3>No offered trips yet</h3><p class="muted">Your rides will appear here after you publish them.</p><a class="btn btn-primary" href="offer-ride.html">Offer a Ride</a></div>`;
+    content += `<div class="empty"><h3>No offered trips yet</h3><p class="muted">Your rides will appear here after you publish them.</p></div>`;
   else if (!rides.length)
-    content = `<div class="empty"><h3>No ${tripFilter} trips</h3><p class="muted">Choose another category to see your other trips.</p><a class="btn btn-primary" href="offer-ride.html">Offer a Ride</a></div>`;
+    content = `<div class="empty"><h3>No ${tripFilter} trips</h3><p class="muted">Choose another category to see your other trips.</p></div>`;
   else
     content +=
       [...rides]
@@ -265,7 +265,8 @@ function renderTrips() {
           const v =
             state.vehicles.find((v) => v.id === r.vehicle) || r.vehicleSnapshot;
           const completed = category(r) === "completed";
-          return `<article class="ride-card"><div class="driver-card-header"><span class="badge ${r.status === "cancelled" ? "badge-rejected" : "badge-accepted"}">${r.status === "cancelled" ? "Cancelled" : completed ? "completed trip" : "Saved ride"}</span></div><h3>${escapeHTML(r.pickup)} &rarr; SIIT (Bangkadi)</h3><dl><dt>Departure</dt><dd>${escapeHTML(r.date)} · ${escapeHTML(r.time)}</dd><dt>Requests close at departure</dt><dd>${escapeHTML(r.deadline.replace("T", " "))}</dd><dt>Seats offered</dt><dd>${r.seats}</dd><dt>Price per seat</dt><dd>THB ${r.price}</dd><dt>Vehicle</dt><dd>${escapeHTML(v ? vehicleName(v) : "Vehicle unavailable")}</dd></dl>${r.status !== "cancelled" && !completed ? `<div class="actions-row"><a class="btn btn-secondary" href="passenger-requests.html">Passenger requests</a><button class="btn btn-outline" data-cancel="${escapeHTML(r.id)}">Cancel ride</button></div>` : ""}</article>`;
+          const canComplete = new Date(r.departure_time) <= now;
+          return `<article class="ride-card"><div class="driver-card-header"><span class="badge ${r.status === "cancelled" ? "badge-rejected" : completed ? "badge-accepted" : "badge-saved"}">${r.status === "cancelled" ? "Cancelled" : completed ? "Completed trip" : "Saved ride"}</span></div><h3>${escapeHTML(r.pickup)} &rarr; SIIT (Bangkadi)</h3><dl><dt>Departure</dt><dd>${escapeHTML(r.date)} · ${escapeHTML(r.time)}</dd><dt>Requests close at departure</dt><dd>${escapeHTML(r.deadline.replace("T", " "))}</dd><dt>Seats offered</dt><dd>${r.seats}</dd><dt>Price per seat</dt><dd>THB ${r.price}</dd><dt>Vehicle</dt><dd>${escapeHTML(v ? vehicleName(v) : "Vehicle unavailable")}</dd></dl>${r.status !== "cancelled" && !completed ? `<div class="actions-row"><button type="button" class="btn btn-primary" data-complete="${escapeHTML(r.id)}" ${canComplete ? "" : 'disabled title="Available after departure time"'}>Complete ride</button><a class="btn btn-secondary" href="passenger-requests.html">Passenger requests</a><button class="btn btn-outline" data-cancel="${escapeHTML(r.id)}">Cancel ride</button></div>` : ""}</article>`;
         })
         .join("") +
       `<a class="text-link" href="offer-ride.html">+ Offer another ride</a>`;
@@ -302,7 +303,26 @@ function renderRequests() {
 }
 screen.addEventListener("click", async (event) => {
   const button = event.target.closest("button");
-  if (!button) return;
+  if (!button || button.disabled) return;
+  if (button.dataset.complete) {
+    if (!confirm("Confirm that you have successfully finished this ride? Any pending passenger requests will expire.")) return;
+    button.disabled = true;
+    button.textContent = "Completing…";
+    try {
+      await SoRideAuth.api('/rides/' + encodeURIComponent(button.dataset.complete) + '/complete', { method: 'PATCH', body: '{}' });
+      const ride = state.rides.find((r) => r.id === button.dataset.complete);
+      if (ride) ride.status = 'completed';
+      renderTrips();
+      screen.querySelector('h1').focus();
+      message('Ride successfully completed. You can find it in Completed trips.');
+    } catch (error) {
+      message(error.message, true);
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Complete ride';
+    }
+    return;
+  }
   if (button.dataset.tripFilter) {
     tripFilter = button.dataset.tripFilter;
     renderTrips();

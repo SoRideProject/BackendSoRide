@@ -220,6 +220,10 @@ small {
   flex-wrap: wrap;
   margin-top: 24px;
 }
+.actions-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .btn-primary {
   border-radius: 999px;
   padding: 12px 26px;
@@ -386,6 +390,12 @@ dd {
   color: #226b43;
   margin-bottom: 26px;
 }
+
+.badge.badge-saved {
+  background: #fff3cd;
+  color: #DB9558;
+}
+
 #notice.error {
   background: #fde9e7;
   color: #9b2920;
@@ -934,3 +944,5 @@ body[data-driver-page="offer"] #ride-form #time{padding-right:48px}
 .departure-options{position:absolute;top:calc(100% + 8px);right:0;z-index:10;width:280px;max-width:85vw;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--black);border:1px solid #777;border-radius:14px;box-shadow:var(--shadow)}
 .departure-options[hidden]{display:none}
 .departure-options .btn{grid-column:1/-1}
+
+
