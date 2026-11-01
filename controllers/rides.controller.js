@@ -291,3 +291,99 @@ exports.cancel = async (req, res) => {
     connection.release();
   }
 };
+
+// Let the ride owner mark a journey completed after departure.
+// Expire pending requests; preserve confirmed bookings and payments.
+exports.complete = async (req, res) => {
+  const rideId = Number(req.params.id);
+
+  if (!positiveInt(rideId)) {
+    return res.status(400).json({ error: 'Invalid ride ID' });
+  }
+
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // Lock Ride first, matching booking approval and cancellation.
+    const [rides] = await connection.execute(
+      `SELECT driver_id, ride_status,
+              departure_time <= NOW() AS has_departed
+       FROM Ride
+       WHERE ride_id = ?
+       FOR UPDATE`,
+      [rideId]
+    );
+
+    if (!rides.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    const ride = rides[0];
+
+    const [owners] = await connection.execute(
+      `SELECT driver_id
+       FROM Driver
+       WHERE driver_id = ? AND student_id = ?`,
+      [ride.driver_id, req.studentId]
+    );
+
+    if (!owners.length) {
+      await connection.rollback();
+      return res.status(404).json({ error: 'Ride not found' });
+    }
+
+    // Repeated clicks return success without changing anything again.
+    if (ride.ride_status === 'completed') {
+      await connection.commit();
+      return res.json({
+        ride_id: rideId,
+        ride_status: 'completed',
+        message: 'Journey already completed'
+      });
+    }
+
+    if (ride.ride_status !== 'open') {
+      await connection.rollback();
+      return res.status(409).json({
+        error: 'Only open rides can be completed'
+      });
+    }
+
+    if (!Number(ride.has_departed)) {
+      await connection.rollback();
+      return res.status(409).json({
+        error: 'You can complete the journey after departure time'
+      });
+    }
+
+    await connection.execute(
+      `UPDATE Ride
+       SET ride_status = 'completed'
+       WHERE ride_id = ?`,
+      [rideId]
+    );
+
+    await connection.execute(
+      `UPDATE Booking
+       SET booking_status = 'expired'
+       WHERE ride_id = ? AND booking_status = 'pending'`,
+      [rideId]
+    );
+
+    await connection.commit();
+
+    res.json({
+      ride_id: rideId,
+      ride_status: 'completed',
+      message: 'Journey completed'
+    });
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+};
