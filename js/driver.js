@@ -273,6 +273,21 @@ function renderTrips() {
   screen.innerHTML = driverPageHeading("My Offered Trips", "Review your saved rides and passenger requests.") +
     `<section class="driver-management-panel" aria-label="Offered trips">${filters}<div class="driver-card-grid">${content}</div></section>`;
 }
+function requestRideSummary(request) {
+  const ride = state.rides.find((r) => r.id === request.rideId);
+  if (!ride) return '<p class="muted">Ride details unavailable.</p>';
+  const vehicle = state.vehicles.find((v) => v.id === ride.vehicle);
+  const destination = ride.destination === 'BKD Campus' ? 'SIIT Bangkadi' : ride.destination;
+  const date = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Bangkok',
+  }).format(new Date(ride.date + 'T00:00:00+07:00'));
+  return `<section class="request-ride-summary" aria-label="Requested ride">
+    <div class="request-ride-heading"><span>Requested ride #${escapeHTML(ride.id)}</span><strong>THB ${escapeHTML(ride.price)} <small>per seat</small></strong></div>
+    <p class="request-ride-route">${escapeHTML(ride.pickup)} &rarr; ${escapeHTML(destination)}</p>
+    <div class="request-ride-meta"><span>${escapeHTML(date)}</span><span class="request-ride-time">${escapeHTML(ride.time)} (Thailand)</span><span>${escapeHTML(ride.available_seats)} seats left</span></div>
+    <p class="request-ride-vehicle">Vehicle: ${escapeHTML(vehicle ? vehicleName(vehicle).trim() : 'Vehicle unavailable')}</p>
+  </section>`;
+}
 function renderRequests() {
   const requests = state.requests.filter(
     (r) => requestFilter === "all" || r.status === requestFilter,
@@ -282,6 +297,7 @@ function renderRequests() {
       ["all", "All"],
       ["pending", "Pending"],
       ["accepted", "Accepted"],
+      ["rejected", "Rejected"],
     ]
       .map(
         ([key, title]) =>
@@ -295,7 +311,7 @@ function renderRequests() {
     content = requests
       .map(
         (r) =>
-          `<article class="ride-card"><div class="driver-card-header"><span class="badge badge-${r.status === "accepted" ? "accepted" : r.status === "rejected" ? "rejected" : "pending"}">${escapeHTML(r.status)}</span></div><h3>${escapeHTML(r.name)}</h3><p>${Number(r.seats)} seat(s)</p>${r.status === "pending" ? `<div class="actions-row"><button class="btn btn-primary" data-request="${escapeHTML(r.id)}" data-decision="accepted">Accept</button><button class="btn btn-outline" data-request="${escapeHTML(r.id)}" data-decision="rejected">Reject</button></div>` : ""}</article>`,
+          `<article class="ride-card"><div class="driver-card-header"><span class="badge badge-${r.status === "accepted" ? "accepted" : r.status === "rejected" ? "rejected" : "pending"}">${escapeHTML(r.status)}</span></div><h3>${escapeHTML(r.name)}</h3><p>${Number(r.seats)} seat(s) requested</p>${requestRideSummary(r)}${r.status === "pending" ? `<div class="actions-row"><button class="btn btn-primary" data-request="${escapeHTML(r.id)}" data-decision="accepted">Accept</button><button class="btn btn-outline" data-request="${escapeHTML(r.id)}" data-decision="rejected">Reject</button></div>` : ""}</article>`,
       )
       .join("");
   screen.innerHTML = driverPageHeading("Passenger Requests", "Review requests for your offered rides.") +

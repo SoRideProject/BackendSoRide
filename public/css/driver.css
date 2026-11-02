@@ -657,6 +657,59 @@ body[data-driver-page="offer"] #ride-form > .actions-row .btn-primary {
   box-shadow: 0 8px 24px rgba(35, 18, 42, 0.07);
   overflow: hidden;
 }
+.request-ride-summary {
+  padding: 16px;
+  border: 1px solid #d3afd9;
+  border-radius: 16px;
+  background: #f5f2f2;
+  overflow-wrap: anywhere;
+}
+.request-ride-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #65616a;
+  font-size: 12px;
+}
+.request-ride-heading strong {
+  color: #111;
+  font-size: 20px;
+}
+.request-ride-heading small {
+  margin: 0;
+  font-weight: 400;
+}
+.request-ride-route {
+  margin: 12px 0;
+  font-weight: 700;
+}
+.request-ride-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.request-ride-meta span {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: white;
+}
+.request-ride-meta span:first-child {
+  background: #f0e7f3;
+  color: var(--purple);
+}
+.request-ride-meta .request-ride-time {
+  background: var(--purple);
+  color: white;
+}
+.request-ride-vehicle {
+  margin: 12px 0 0;
+  color: #65616a;
+  font-size: 13px;
+}
 .driver-card-header {
   margin: 0 -22px 22px;
   padding: 16px 20px;

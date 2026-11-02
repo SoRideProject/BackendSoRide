@@ -10,8 +10,6 @@ BEGIN
     DECLARE v_driver_id BIGINT DEFAULT NULL;
     DECLARE v_owner_id BIGINT DEFAULT NULL;
     DECLARE v_driver_status VARCHAR(20) DEFAULT NULL;
-    DECLARE v_passenger_id INT DEFAULT NULL;
-    DECLARE v_passenger_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_booking_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_ride_status VARCHAR(20) DEFAULT NULL;
     DECLARE v_departure DATETIME;
@@ -70,8 +68,8 @@ BEGIN
             SET MESSAGE_TEXT = 'RIDE_UNAVAILABLE';
     END IF;
 
-    SELECT passenger_id, booking_status
-    INTO v_passenger_id, v_booking_status
+    SELECT booking_status
+    INTO v_booking_status
     FROM Booking
     WHERE booking_id = p_booking_id
       AND ride_id = v_ride_id
@@ -87,22 +85,9 @@ BEGIN
             SET MESSAGE_TEXT = 'BOOKING_NOT_PENDING';
     END IF;
 
-    IF p_status = 'confirmed' THEN
-        SELECT passenger_status INTO v_passenger_status
-        FROM Passenger
-        WHERE passenger_id = v_passenger_id
-        FOR UPDATE;
-
-        IF v_passenger_status IS NULL
-           OR v_passenger_status <> 'active' THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'PASSENGER_INACTIVE';
-        END IF;
-
-        IF v_available < 1 THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'RIDE_UNAVAILABLE';
-        END IF;
+    IF p_status = 'confirmed' AND v_available < 1 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'RIDE_UNAVAILABLE';
     END IF;
     
     UPDATE Booking
