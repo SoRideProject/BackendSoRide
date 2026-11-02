@@ -18,8 +18,6 @@ CREATE TABLE Student (
 CREATE TABLE Passenger (
     passenger_id INT AUTO_INCREMENT PRIMARY KEY,
     student_id BIGINT(10) NOT NULL UNIQUE,
-    passenger_status ENUM('active', 'restricted')
-        NOT NULL DEFAULT 'active',
 
     FOREIGN KEY (student_id)
         REFERENCES Student(student_id)
