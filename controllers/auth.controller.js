@@ -4,6 +4,7 @@ const pool = require('../db');
 const { studentId } = require('../middleware/validate');
 const googleClient = new OAuth2Client();
 
+//Google token
 const authenticate = signup => async (req, res) => {
   const { credential } = req.body || {};
   if (typeof credential !== 'string' || !credential.trim()) {

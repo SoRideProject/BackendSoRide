@@ -62,18 +62,33 @@ exports.create = async (req, res) => {
       });
     }
 
+    // Older accounts may predate automatic Passenger creation at signup.
+    // Repair only missing profiles; never reactivate a restricted passenger.
+    // The unique student_id makes this safe for simultaneous booking requests.
+    await connection.execute(
+      `INSERT INTO Passenger (student_id, passenger_status)
+       SELECT student_id, 'active' FROM Student WHERE student_id = ?
+       ON DUPLICATE KEY UPDATE passenger_id = Passenger.passenger_id`,
+      [req.studentId]
+    );
+
     const [passengers] = await connection.execute(
-      `SELECT passenger_id
+      `SELECT passenger_id, passenger_status
        FROM Passenger
-       WHERE student_id = ? AND passenger_status = 'active'
+       WHERE student_id = ?
        FOR UPDATE`,
       [req.studentId]
     );
 
     if (!passengers.length) {
       await connection.rollback();
+      return res.status(404).json({ error: 'Student account not found' });
+    }
+
+    if (passengers[0].passenger_status !== 'active') {
+      await connection.rollback();
       return res.status(403).json({
-        error: 'Active passenger profile required'
+        error: 'Your passenger account is restricted. Contact the administrator.'
       });
     }
 
