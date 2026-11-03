@@ -34,8 +34,6 @@ Copy the template only on first setup; do not overwrite an existing configured `
 
 **Change `DB_NAME=siit_carpool` from the current template to `DB_NAME=SoRide_carpool`.** Keep `.env` private; it is listed in `.gitignore`.
 
-Admin authentication also supports `ADMIN_PASSWORD_SALT` and `ADMIN_PASSWORD_HASH` instead of `ADMIN_PASSWORD`. The hash is the hexadecimal encoding of a 64-byte Node.js scrypt result using that salt. If either setting is supplied, both must be valid. Leave both unset when using `ADMIN_PASSWORD`.
-
 Configure the Google web client for the application's origin, such as `http://localhost:3000`. The origin must match the port used by the app.
 
 ### 2. Install all database objects

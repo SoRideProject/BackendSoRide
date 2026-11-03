@@ -8,28 +8,21 @@ const attempts = new Map();
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.post('/login', (req, res) => {
   const { username, password } = req.body || {};
-  const { ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PASSWORD_HASH, ADMIN_PASSWORD_SALT, JWT_SECRET } = process.env;
-  const useHash = Boolean(ADMIN_PASSWORD_HASH || ADMIN_PASSWORD_SALT);
-  const passwordConfigured = useHash
-    ? Boolean(ADMIN_PASSWORD_SALT && /^[a-f0-9]{128}$/i.test(ADMIN_PASSWORD_HASH || ''))
-    : Boolean(ADMIN_PASSWORD);
-  if (!ADMIN_USERNAME || !passwordConfigured || !JWT_SECRET) return res.status(503).json({ error: 'Admin access is not configured.' });
+  const { ADMIN_USERNAME, ADMIN_PASSWORD, JWT_SECRET } = process.env;
+  if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !JWT_SECRET) return res.status(503).json({ error: 'Admin access is not configured.' });
   const now = Date.now();
   for (const [key, entry] of attempts) if (entry.until < now) attempts.delete(key);
   const entry = attempts.get(req.ip) || { count: 0, until: now + 15 * 60 * 1000 };
   if (entry.count >= 5) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   if (typeof username !== 'string' || typeof password !== 'string' || password.length > 256 || username.length > 100) return res.status(400).json({ error: 'Enter username and password.' });
-  const actual = useHash
-    ? crypto.scryptSync(password, ADMIN_PASSWORD_SALT, 64)
-    : crypto.createHash('sha256').update(password).digest();
-  const expected = useHash
-    ? Buffer.from(ADMIN_PASSWORD_HASH, 'hex')
-    : crypto.createHash('sha256').update(ADMIN_PASSWORD).digest();
+  const actual = Buffer.from(password, 'utf8');
+  const expected = Buffer.from(ADMIN_PASSWORD, 'utf8');
   if (expected.length !== actual.length || !crypto.timingSafeEqual(actual, expected) || username !== ADMIN_USERNAME) {
     entry.count++; attempts.set(req.ip, entry);
     return res.status(401).json({ error: 'Incorrect username or password.' });
   }
   attempts.delete(req.ip);
+  //for create token
   res.json({ token: jwt.sign({ role: 'admin' }, JWT_SECRET, { algorithm: 'HS256', subject: ADMIN_USERNAME, audience: 'soride-admin', expiresIn: '1h' }) });
 });
 router.use((req, res, next) => {
