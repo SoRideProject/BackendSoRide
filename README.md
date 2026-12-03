@@ -23,8 +23,8 @@ This repository contains a collaborative project. The interface, authentication,
 
 ### Boonyisa Lamoonsub - Frontend development
 ### Sanga Ho - UX/UI Design
-### Pawerat Phapathomkub Backend development and database design
-### Matis Chinchotipun — Backend development and database design
+### Pawerat Phapathomkub - Backend development and database design
+### Matis Chinchotipun - Backend development and database design
 
 My contribution focused on:
 
