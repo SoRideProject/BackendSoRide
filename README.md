@@ -2,6 +2,55 @@
 
 A student carpool application using Node.js, Express and MySQL. Students sign in with Google, request rides as passengers, and apply to become drivers. Administrators review driver applications through a separate admin interface.
 
+## Project overview
+
+SoRIDE is a team-built academic carpool application for SIIT students travelling to campus. It brings ride publishing, passenger requests and driver approval into one application, helping students coordinate shared journeys. It is a classroom prototype, not a production transport service.
+
+**Technology:** JavaScript, Node.js, Express.js, MySQL, HTML and CSS. Google Sign-In establishes student identity, and JWTs authenticate protected API requests.
+
+### Main features
+
+- Public ride browsing and filtering by supported pickup locations.
+- Driver registration, administrator approval and vehicle registration.
+- Ride publishing, cancellation and journey completion.
+- One-seat passenger requests with driver approval or rejection.
+- Transactional booking decisions and automatic seat updates through MySQL stored procedures and triggers.
+- Simulated THB 40 payments. No money is transferred or bank payment verified.
+
+## Teamwork and individual contribution
+
+This repository contains a collaborative project. The interface, authentication, database and backend were developed and integrated by team members; the project is not the sole work of any one contributor. Repository ownership does not indicate sole authorship.
+
+### Boonyisa Lamoonsub - Frontend development
+### Sanga Ho - UX/UI Design
+### Pawerat Phapathomkub Backend development and database design
+### Matis Chinchotipun — Backend development and database design
+
+My contribution focused on:
+
+- Ride publishing, listing, cancellation and journey-completion APIs.
+- Passenger booking requests, approval/rejection and cancellation workflows, including ownership checks and validation.
+- Database work using stored procedures, triggers, transactions and row locks to keep booking status and available seats consistent.
+- Admin driver-approval functionality and simulated payment workflows.
+- Connecting the team's HTML/CSS/JavaScript pages to backend APIs and resolving mismatches in routes, field names and data formats.
+
+I used OpenAI Codex to assist with implementation, debugging, code explanations and frontend–backend integration. AI assistance does not imply that the project includes an AI or machine-learning feature. The scope of verification is described under **Checks and demonstration** below.
+
+The frontend designs and other application components were collaborative team work. See the repository's commit history for recorded changes; this contribution summary is not a complete author list.
+
+## What I learned and would improve
+
+The project helped me understand how relational schema design, API contracts and frontend expectations must agree. Changes such as renaming a pickup-location column or introducing pending booking approval affected SQL queries, controllers and page behavior together.
+
+I also learned to treat booking approval and seat reservation as one transaction. Row locks coordinate competing decisions, and a trigger maintains the seat count when a booking changes status.
+
+For a future iteration, I would:
+
+- Agree on API request/response contracts and database migrations earlier in development.
+- Add automated integration tests for approval, rejection, cancellation and payment, including competing requests for the final seat.
+- Introduce CI checks covering all server and browser JavaScript files, and document a repeatable deployment process.
+- Improve time-zone handling and provide isolated demo data so setup and testing are easier to reproduce.
+
 ## Requirements
 
 - Node.js 18+ and npm, as declared in `package.json`.
